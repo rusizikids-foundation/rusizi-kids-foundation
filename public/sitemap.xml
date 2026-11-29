@@ -5,12 +5,12 @@
 >
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg</image:loc>
-      <image:title>Rusizi Kids Foundation (RKF) Youth Assembly</image:title>
+      <image:loc>https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg</image:loc>
+      <image:title>Rusizi Kids Foundation Team and Children</image:title>
     </image:image>
     <image:image>
       <image:loc>https://rusizi-kids-foundation.vercel.app/logo.png</image:loc>
@@ -19,17 +19,17 @@
   </url>
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/about</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_47_6a9ce814.jpeg</image:loc>
-      <image:title>About Rusizi Kids Foundation Mentorship</image:title>
+      <image:loc>https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg</image:loc>
+      <image:title>Rusizi Kids Foundation Team and Children</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/programs</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -39,7 +39,7 @@
   </url>
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/leadership</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -49,21 +49,21 @@
   </url>
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/donate</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_14_17ffd186.jpeg</image:loc>
+      <image:loc>https://rusizi-kids-foundation.vercel.app/logo.png</image:loc>
       <image:title>Support and Donate to Rusizi Kids Foundation</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://rusizi-kids-foundation.vercel.app/contact</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg</image:loc>
+      <image:loc>https://rusizi-kids-foundation.vercel.app/logo.png</image:loc>
       <image:title>Contact Rusizi Kids Foundation in Rusizi, Rwanda</image:title>
     </image:image>
   </url>

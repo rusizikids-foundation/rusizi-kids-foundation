@@ -11,31 +11,43 @@ import {
   Sparkles,
   ArrowRight,
   X,
+  HeartHandshake,
 } from 'lucide-react';
 import { WhatsAppIcon } from '../components/SocialIcons';
+import { ApplicantPhotoUpload } from '../components/ApplicantPhotoUpload';
+
+type RegistrationOption = 'guardian' | 'self_unaccompanied' | 'adult';
+
+interface ConfirmationState {
+  option: RegistrationOption;
+  age: number;
+  name: string;
+}
 
 export const JoinPage: React.FC = () => {
   const { settings, submitChildRegistration, submitAdultMembership, setActivePage } = useData();
-  const [activeTab, setActiveTab] = useState<'child' | 'adult'>('child');
+  const [activeOption, setActiveOption] = useState<RegistrationOption>('guardian');
 
-  // Child Registration State
+  // Child / Youth Registration State (used for both Option A & Option B)
   const [childForm, setChildForm] = useState({
     childName: '',
     age: 10,
     school: '',
     classLevel: '',
+    caregiverRelation: 'Parent (Mother or Father)',
+    guardianName: '',
     fatherName: '',
     motherName: '',
     caregiverIdNumber: '',
     caregiverPhone: '',
+    photo: '',
     activitiesInterest: [] as string[],
     parentConsent: false,
   });
-  const [childSubmitted, setChildSubmitted] = useState(false);
-  const [showChildSuccessModal, setShowChildSuccessModal] = useState(false);
+  const [submittedChildOption, setSubmittedChildOption] = useState<'guardian' | 'self_unaccompanied' | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
 
-  // Adult Membership State
+  // Youth / Adult (18+) Membership State (Option C)
   const [adultForm, setAdultForm] = useState({
     applicantName: '',
     age: 25,
@@ -44,11 +56,19 @@ export const JoinPage: React.FC = () => {
     idNumber: '',
     email: '',
     phone: '',
-    membershipCategory: 'Volunteer Mentor' as const,
+    photo: '',
+    membershipCategory: 'Volunteer Mentor' as
+      | 'Volunteer Mentor'
+      | 'Community Supporter'
+      | 'Artistic Coach'
+      | 'National Advocate',
     motivation: '',
   });
   const [adultSubmitted, setAdultSubmitted] = useState(false);
   const [adultError, setAdultError] = useState<string | null>(null);
+
+  // Shared Post-Submission Confirmation Modal
+  const [confirmationModal, setConfirmationModal] = useState<ConfirmationState | null>(null);
 
   const availableActivities = [
     'Modern & Urban Dance',
@@ -61,38 +81,144 @@ export const JoinPage: React.FC = () => {
     'Community Umuganda Cleanups',
   ];
 
-  const whatsAppInviteUrl =
-    settings.registrationWhatsAppUrl ||
+  // Two Dedicated Official WhatsApp Groups
+  const parentsWhatsAppUrl =
+    settings.registrationWhatsAppUrl?.trim() ||
+    'https://chat.whatsapp.com/FMzmMgtxMQmGj6ziAeVhMg';
+  const generalWhatsAppUrl =
+    settings.socialLinks?.whatsAppGroup?.trim() ||
     'https://chat.whatsapp.com/FysXKjXF5GG3eW5kSPy044';
+
+  const getWhatsAppConfig = (option: RegistrationOption) => {
+    if (option === 'guardian') {
+      return {
+        badge: 'Official Enrollment Confirmation · Ages 5–17',
+        title: settings.registrationWhatsAppTitle || 'Registration Submitted Successfully!',
+        subtitle:
+          settings.registrationWhatsAppSubtitle ||
+          'Thank you for registering your child with Rusizi Kids Foundation.',
+        message:
+          settings.registrationWhatsAppMessage ||
+          'Stay connected with rehearsal schedules, updates, and announcements by joining our official Parents & Guardians WhatsApp Group.',
+        buttonText:
+          settings.registrationWhatsAppButtonText || 'Join Parents & Guardians WhatsApp Group',
+        url: parentsWhatsAppUrl,
+        sectionTitle: 'Next Step · Parents & Guardians WhatsApp Group',
+        helperNote:
+          'Our Safeguarding Liaison has logged your child’s application and will also confirm rehearsal schedules via phone.',
+      };
+    }
+
+    if (option === 'self_unaccompanied') {
+      return {
+        badge: 'Welfare & Youth Enrollment · Ages 12–17',
+        title: 'You Are Warmly Welcome at RKF!',
+        subtitle:
+          'Your self-registration has been received and flagged for compassionate Welfare Follow-up.',
+        message:
+          'Connect directly with RKF coordinators, mentors, and fellow youth by joining our official RKF General & Youth Community WhatsApp Group.',
+        buttonText:
+          settings.adultWhatsAppButtonText ||
+          'Join RKF General & Youth Community WhatsApp Group',
+        url: generalWhatsAppUrl,
+        sectionTitle: 'Next Step · General & Youth Community WhatsApp Group',
+        helperNote:
+          'Our Welfare & Safeguarding Team has marked your application for priority support and will contact you on the phone number provided.',
+      };
+    }
+
+    return {
+      badge: 'Official Membership Confirmation · Youth & Adult (18+)',
+      title: settings.adultWhatsAppTitle || 'Welcome to Rusizi Kids Foundation!',
+      subtitle:
+        settings.adultWhatsAppSubtitle ||
+        'Your application has been received by our Rusizi Kids Foundation team.',
+      message:
+        settings.adultWhatsAppMessage ||
+        'Connect with RKF coordinators, mentors, and fellow community members by joining our official General & Youth Community WhatsApp Group.',
+      buttonText:
+        settings.adultWhatsAppButtonText ||
+        'Join RKF General & Youth Community WhatsApp Group',
+      url: generalWhatsAppUrl,
+      sectionTitle: 'Next Step · General & Youth Community WhatsApp Group',
+      helperNote:
+        'An RKF coordinator will review your membership profile and connect with you via email, phone, and WhatsApp.',
+    };
+  };
+
+  const handleSelectOption = (option: RegistrationOption) => {
+    setActiveOption(option);
+    setChildError(null);
+    setAdultError(null);
+    if (option === 'self_unaccompanied') {
+      setChildForm((prev) => ({
+        ...prev,
+        age: prev.age < 12 || prev.age > 17 ? 14 : prev.age,
+        caregiverRelation: 'Self-Registered (No Parent/Guardian Available)',
+      }));
+    } else if (option === 'guardian') {
+      setChildForm((prev) => ({
+        ...prev,
+        age: prev.age < 5 || prev.age > 17 ? 10 : prev.age,
+        caregiverRelation:
+          prev.caregiverRelation === 'Self-Registered (No Parent/Guardian Available)'
+            ? 'Parent (Mother or Father)'
+            : prev.caregiverRelation,
+      }));
+    }
+  };
 
   const toggleActivity = (activity: string) => {
     setChildForm((prev) => {
       const exists = prev.activitiesInterest.includes(activity);
-      if (exists) {
-        return {
-          ...prev,
-          activitiesInterest: prev.activitiesInterest.filter((a) => a !== activity),
-        };
-      } else {
-        return {
-          ...prev,
-          activitiesInterest: [...prev.activitiesInterest, activity],
-        };
-      }
+      return {
+        ...prev,
+        activitiesInterest: exists
+          ? prev.activitiesInterest.filter((a) => a !== activity)
+          : [...prev.activitiesInterest, activity],
+      };
     });
   };
 
   const handleChildSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setChildError(null);
+    const isSelfUnaccompanied = activeOption === 'self_unaccompanied';
 
-    if (childForm.age < 5 || childForm.age > 17) {
+    if (childForm.age >= 18) {
+      setChildError(
+        'Applicants aged 18 or older should use Option (c) "Youth / Adult (18+ / General Community Member)" above so you are routed to the General & Youth Community WhatsApp Group.'
+      );
+      return;
+    }
+
+    if (isSelfUnaccompanied) {
+      if (childForm.age < 12 || childForm.age > 17) {
+        setChildError(
+          'Self-registration is available for youth aged 12–17. Children aged 5–11 should be registered by a parent, relative, or caregiver using Option (a).'
+        );
+        return;
+      }
+    } else if (childForm.age < 5 || childForm.age > 17) {
       setChildError('Child age must be between 5 and 17 years old.');
       return;
     }
 
+    if (!childForm.caregiverPhone.trim()) {
+      setChildError(
+        isSelfUnaccompanied
+          ? 'Please provide your phone number or a trusted contact’s phone number so our Welfare Team can reach you.'
+          : 'Please provide a parent, guardian, or caregiver phone number.'
+      );
+      return;
+    }
+
     if (!childForm.parentConsent) {
-      setChildError('Parent or guardian consent is mandatory to enroll a child.');
+      setChildError(
+        isSelfUnaccompanied
+          ? 'Please tick the youth safeguarding & welfare pledge to submit your registration.'
+          : 'Parent, guardian, or caregiver consent is required to enroll a child.'
+      );
       return;
     }
 
@@ -101,18 +227,44 @@ export const JoinPage: React.FC = () => {
       return;
     }
 
-    submitChildRegistration(childForm);
-    setChildSubmitted(true);
-    setShowChildSuccessModal(true);
+    const submittedAge = childForm.age;
+    const submittedName = childForm.childName;
+    const submittedOpt: 'guardian' | 'self_unaccompanied' = isSelfUnaccompanied
+      ? 'self_unaccompanied'
+      : 'guardian';
+
+    submitChildRegistration({
+      ...childForm,
+      school: childForm.school.trim() || 'Not specified / Community Learning',
+      classLevel: childForm.classLevel.trim() || 'N/A',
+      registrationType: submittedOpt,
+      needsWelfareFollowUp: isSelfUnaccompanied,
+      caregiverRelation: isSelfUnaccompanied
+        ? childForm.caregiverRelation || 'Self-Registered (No Parent/Guardian Available)'
+        : childForm.caregiverRelation || 'Parent / Guardian / Caregiver',
+    });
+
+    setSubmittedChildOption(submittedOpt);
+    setAdultSubmitted(false);
+    setConfirmationModal({
+      option: submittedOpt,
+      age: submittedAge,
+      name: submittedName,
+    });
     setChildForm({
       childName: '',
-      age: 10,
+      age: isSelfUnaccompanied ? 14 : 10,
       school: '',
       classLevel: '',
+      caregiverRelation: isSelfUnaccompanied
+        ? 'Self-Registered (No Parent/Guardian Available)'
+        : 'Parent (Mother or Father)',
+      guardianName: '',
       fatherName: '',
       motherName: '',
       caregiverIdNumber: '',
       caregiverPhone: '',
+      photo: '',
       activitiesInterest: [],
       parentConsent: false,
     });
@@ -124,12 +276,22 @@ export const JoinPage: React.FC = () => {
     setAdultError(null);
 
     if (adultForm.age < 18) {
-      setAdultError('Adult National Membership is strictly for individuals aged 18 and above.');
+      setAdultError(
+        'Applicants aged 17 or under can register using Option (a) with a parent/guardian/caregiver, or Option (b) if aged 12–17 with no parent/guardian available.'
+      );
       return;
     }
 
+    const submittedAge = adultForm.age;
+    const submittedName = adultForm.applicantName;
     submitAdultMembership(adultForm);
     setAdultSubmitted(true);
+    setSubmittedChildOption(null);
+    setConfirmationModal({
+      option: 'adult',
+      age: submittedAge,
+      name: submittedName,
+    });
     setAdultForm({
       applicantName: '',
       age: 25,
@@ -138,11 +300,20 @@ export const JoinPage: React.FC = () => {
       idNumber: '',
       email: '',
       phone: '',
+      photo: '',
       membershipCategory: 'Volunteer Mentor',
       motivation: '',
     });
-    setTimeout(() => setAdultSubmitted(false), 8000);
+    window.scrollTo({ top: 180, behavior: 'smooth' });
   };
+
+  const childConfirm = getWhatsAppConfig(submittedChildOption || activeOption);
+  const adultConfirm = getWhatsAppConfig('adult');
+  const activeModalConfig = confirmationModal
+    ? getWhatsAppConfig(confirmationModal.option)
+    : null;
+
+  const isSelfReg = activeOption === 'self_unaccompanied';
 
   return (
     <div className="bg-[#120B08] text-[#F9F5F0] pb-20">
@@ -150,78 +321,138 @@ export const JoinPage: React.FC = () => {
       <section className="bg-[#1D120D] border-b border-[#D9A62E]/25">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-3">
           <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#F2C14E] block">
-            Official Enrollment &amp; Membership Registry
+            Inclusive Enrollment &amp; Membership Registry · No Child Left Behind
           </span>
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#F9F5F0]">
             Join Rusizi Kids Foundation
           </h1>
           <p className="text-sm sm:text-base text-[#D6C7B8] max-w-3xl leading-relaxed">
-            We operate two distinct registration paths: one for children aged 5–17 residing in or near Rusizi, and one for adult citizens (18+) across Rwanda seeking to support as mentors and advocates.
+            Every child and community member is welcome at RKF—whether registered by parents, single parents, relatives, or youth aged 12–17 registering directly. Select an option below to get started.
           </p>
         </div>
       </section>
 
-      {/* Mode Selector Tabs */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+      {/* Step 1: 3 Inclusive Registration Options */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8">
+        <div className="mb-4 text-center">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#F2C14E]">
+            Step 1 · Select Your Registration Option
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Option (a) */}
           <button
             type="button"
-            onClick={() => setActiveTab('child')}
-            className={`p-4 rounded-xl border text-left transition-all flex items-start gap-3.5 ${
-              activeTab === 'child'
+            onClick={() => handleSelectOption('guardian')}
+            className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3 ${
+              activeOption === 'guardian'
                 ? 'bg-[#281912] border-[#D9A62E] ring-2 ring-[#D9A62E]/30 text-[#F9F5F0] shadow-lg'
                 : 'bg-[#1D120D] border-[#D9A62E]/25 hover:border-[#D9A62E]/60 text-[#D6C7B8]'
             }`}
           >
-            <div
-              className={`p-2 rounded-lg shrink-0 ${
-                activeTab === 'child'
-                  ? 'bg-gradient-to-br from-[#D9A62E] to-[#F2C14E] text-[#120B08]'
-                  : 'bg-[#120B08] border border-[#D9A62E]/30 text-[#F2C14E]'
-              }`}
-            >
-              <Users className="w-5 h-5" />
+            <div className="flex items-start gap-3">
+              <div
+                className={`p-2.5 rounded-lg shrink-0 ${
+                  activeOption === 'guardian'
+                    ? 'bg-gradient-to-br from-[#D9A62E] to-[#F2C14E] text-[#120B08]'
+                    : 'bg-[#120B08] border border-[#D9A62E]/30 text-[#F2C14E]'
+                }`}
+              >
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                  Option A · Ages 5–17
+                </span>
+                <span className="text-sm font-bold text-[#F9F5F0] block leading-snug mt-0.5">
+                  Child / Youth (Ages 5–17) — Registered by Parent, Guardian, or Caregiver
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2C14E] block">
-                System A · Ages 5–17
-              </span>
-              <span className="text-sm font-bold text-[#F9F5F0] block">
-                Child Talent Registration
-              </span>
-              <span className="text-xs text-[#A89585]">
-                With verified parent/guardian consent
+            <div className="space-y-1.5 border-t border-[#D9A62E]/15 pt-2.5">
+              <p className="text-xs text-[#D6C7B8] leading-snug">
+                Includes single parents, relatives, or any caregiver/guardian.
+              </p>
+              <span className="text-[11px] font-semibold text-[#25D366] block">
+                → Parents &amp; Guardians WhatsApp Group
               </span>
             </div>
           </button>
 
+          {/* Option (b) */}
           <button
             type="button"
-            onClick={() => setActiveTab('adult')}
-            className={`p-4 rounded-xl border text-left transition-all flex items-start gap-3.5 ${
-              activeTab === 'adult'
+            onClick={() => handleSelectOption('self_unaccompanied')}
+            className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3 ${
+              activeOption === 'self_unaccompanied'
                 ? 'bg-[#281912] border-[#D9A62E] ring-2 ring-[#D9A62E]/30 text-[#F9F5F0] shadow-lg'
                 : 'bg-[#1D120D] border-[#D9A62E]/25 hover:border-[#D9A62E]/60 text-[#D6C7B8]'
             }`}
           >
-            <div
-              className={`p-2 rounded-lg shrink-0 ${
-                activeTab === 'adult'
-                  ? 'bg-gradient-to-br from-[#D9A62E] to-[#F2C14E] text-[#120B08]'
-                  : 'bg-[#120B08] border border-[#D9A62E]/30 text-[#F2C14E]'
-              }`}
-            >
-              <UserCheck className="w-5 h-5" />
+            <div className="flex items-start gap-3">
+              <div
+                className={`p-2.5 rounded-lg shrink-0 ${
+                  activeOption === 'self_unaccompanied'
+                    ? 'bg-gradient-to-br from-[#D9A62E] to-[#F2C14E] text-[#120B08]'
+                    : 'bg-[#120B08] border border-[#D9A62E]/30 text-[#F2C14E]'
+                }`}
+              >
+                <HeartHandshake className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                  Option B · Ages 12–17 Self-Reg
+                </span>
+                <span className="text-sm font-bold text-[#F9F5F0] block leading-snug mt-0.5">
+                  Child / Youth (Ages 12–17) — Self-Registration (No Parent/Guardian Available)
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2C14E] block">
-                System B · Ages 18+
+            <div className="space-y-1.5 border-t border-[#D9A62E]/15 pt-2.5">
+              <p className="text-xs text-[#D6C7B8] leading-snug">
+                For orphans or unaccompanied youth using their own or a trusted contact’s phone.
+              </p>
+              <span className="text-[11px] font-semibold text-[#25D366] block">
+                → General &amp; Youth Community WhatsApp
               </span>
-              <span className="text-sm font-bold text-[#F9F5F0] block">
-                National Adult Membership
-              </span>
-              <span className="text-xs text-[#A89585]">
-                Mentors, coaches &amp; community advocates
+            </div>
+          </button>
+
+          {/* Option (c) */}
+          <button
+            type="button"
+            onClick={() => handleSelectOption('adult')}
+            className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3 ${
+              activeOption === 'adult'
+                ? 'bg-[#281912] border-[#D9A62E] ring-2 ring-[#D9A62E]/30 text-[#F9F5F0] shadow-lg'
+                : 'bg-[#1D120D] border-[#D9A62E]/25 hover:border-[#D9A62E]/60 text-[#D6C7B8]'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`p-2.5 rounded-lg shrink-0 ${
+                  activeOption === 'adult'
+                    ? 'bg-gradient-to-br from-[#D9A62E] to-[#F2C14E] text-[#120B08]'
+                    : 'bg-[#120B08] border border-[#D9A62E]/30 text-[#F2C14E]'
+                }`}
+              >
+                <UserCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                  Option C · Ages 18+
+                </span>
+                <span className="text-sm font-bold text-[#F9F5F0] block leading-snug mt-0.5">
+                  Youth / Adult (18+ / General Community Member Joining RKF)
+                </span>
+              </div>
+            </div>
+            <div className="space-y-1.5 border-t border-[#D9A62E]/15 pt-2.5">
+              <p className="text-xs text-[#D6C7B8] leading-snug">
+                Mentors, coaches, community members &amp; advocates across Rwanda &amp; diaspora.
+              </p>
+              <span className="text-[11px] font-semibold text-[#25D366] block">
+                → General &amp; Youth Community WhatsApp
               </span>
             </div>
           </button>
@@ -230,23 +461,35 @@ export const JoinPage: React.FC = () => {
 
       {/* Main Forms Section */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {activeTab === 'child' ? (
-          /* System A: Child Registration Form */
+        {activeOption !== 'adult' ? (
+          /* System A & B: Child / Youth Registration Form */
           <div className="bg-[#1D120D] rounded-2xl border border-[#D9A62E]/30 p-6 sm:p-10 shadow-2xl space-y-8">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F2C14E] mb-1">
-                <Users className="w-4 h-4" />
-                <span>System A · Registration</span>
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+                {isSelfReg ? (
+                  <HeartHandshake className="w-4 h-4" />
+                ) : (
+                  <Users className="w-4 h-4" />
+                )}
+                <span>
+                  {isSelfReg
+                    ? 'Child / Youth (Ages 12–17) · Self-Registration'
+                    : 'Child / Youth (Ages 5–17) · Parent, Guardian, or Caregiver'}
+                </span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0]">
-                Child Talent Registration (Ages 5–17)
+                {isSelfReg
+                  ? 'Youth Self-Registration (Ages 12–17)'
+                  : 'Child & Youth Talent Registration (Ages 5–17)'}
               </h2>
-              <p className="text-xs sm:text-sm text-[#D6C7B8] mt-1">
-                Please provide accurate details. Participation in RKF talent academies is completely free of charge. Parental or guardian consent is legally required.
+              <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
+                {isSelfReg
+                  ? 'You are warmly welcome at Rusizi Kids Foundation even if you do not have parents or a guardian available. Parent/guardian names are optional, and our Welfare & Safeguarding Team will personally follow up to support you.'
+                  : 'Every child is welcome—including children living with a single parent, relatives (aunt, uncle, grandparent), or any caregiver/guardian. Participation in RKF talent academies is 100% free of charge.'}
               </p>
             </div>
 
-            {childSubmitted ? (
+            {submittedChildOption ? (
               <div className="rounded-2xl bg-[#281912] border border-[#D9A62E]/70 p-6 sm:p-8 shadow-lg space-y-6 text-center animate-fade-in">
                 <div className="w-16 h-16 rounded-full bg-[#120B08] border-2 border-[#D9A62E] text-[#F2C14E] flex items-center justify-center mx-auto shadow-md">
                   <CheckCircle2 className="w-9 h-9" />
@@ -255,41 +498,37 @@ export const JoinPage: React.FC = () => {
                 <div className="space-y-2 max-w-xl mx-auto">
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#F2C14E]">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Official RKF Enrollment Confirmation</span>
+                    <span>{childConfirm.badge}</span>
                   </div>
                   <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0] tracking-tight pt-1">
-                    {settings.registrationWhatsAppTitle || 'Registration Submitted Successfully!'}
+                    {childConfirm.title}
                   </h3>
                   <p className="text-sm sm:text-base font-semibold text-[#F2C14E]">
-                    {settings.registrationWhatsAppSubtitle ||
-                      'Thank you for registering your child with Rusizi Kids Foundation.'}
+                    {childConfirm.subtitle}
                   </p>
                   <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-1">
-                    Our Safeguarding Liaison has logged your child’s application and will also confirm rehearsal schedules via phone.
+                    {childConfirm.helperNote}
                   </p>
                 </div>
 
-                {/* Official Parents WhatsApp Group Invitation Card */}
+                {/* Official Routed WhatsApp Group Invitation Card */}
                 <div className="max-w-lg mx-auto bg-[#1D120D] rounded-2xl border border-[#D9A62E]/35 p-6 shadow-md space-y-4">
                   <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
                     <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
-                    <span>Next Step · Stay Connected</span>
+                    <span>{childConfirm.sectionTitle}</span>
                   </div>
                   <p className="text-sm text-[#D6C7B8] leading-relaxed">
-                    {settings.registrationWhatsAppMessage ||
-                      'Stay connected with updates, schedules, and announcements by joining the official Parents WhatsApp Group.'}
+                    {childConfirm.message}
                   </p>
 
                   <a
-                    href={whatsAppInviteUrl}
+                    href={childConfirm.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-sm tracking-wide shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
                   >
                     <WhatsAppIcon className="w-5 h-5 shrink-0" />
-                    <span>
-                      {settings.registrationWhatsAppButtonText || 'Join Parents WhatsApp Group'}
-                    </span>
+                    <span>{childConfirm.buttonText}</span>
                     <ExternalLink className="w-4 h-4 opacity-90 shrink-0" />
                   </a>
                 </div>
@@ -297,10 +536,10 @@ export const JoinPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                   <button
                     type="button"
-                    onClick={() => setChildSubmitted(false)}
+                    onClick={() => setSubmittedChildOption(null)}
                     className="px-4 py-2.5 text-xs font-bold text-[#F2C14E] hover:bg-[#1D120D] border border-[#D9A62E]/40 rounded-lg transition-colors"
                   >
-                    + Register Another Child
+                    + Register Another Child / Youth
                   </button>
                   <button
                     type="button"
@@ -314,23 +553,65 @@ export const JoinPage: React.FC = () => {
               </div>
             ) : (
               <>
+                {isSelfReg && (
+                  <div className="p-4 rounded-xl bg-[#281912] border border-[#D9A62E]/45 text-xs text-[#F9F5F0] flex items-start gap-3">
+                    <HeartHandshake className="w-5 h-5 text-[#F2C14E] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="font-bold text-[#F2C14E] block">
+                        Safe &amp; Compassionate Support for Orphans &amp; Unaccompanied Youth
+                      </span>
+                      <p className="text-[#D6C7B8] leading-relaxed">
+                        Parent and guardian fields below are completely optional. You may enter your own phone number or a trusted friend, teacher, or community contact’s number. Your registration will automatically be flagged for our Welfare Team to welcome and support you.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {childError && (
-                  <div className="p-4 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-                    <span>{childError}</span>
+                  <div className="p-4 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      <span>{childError}</span>
+                    </div>
+                    {childForm.age >= 18 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdultForm((prev) => ({
+                            ...prev,
+                            age: childForm.age,
+                            applicantName: childForm.childName || prev.applicantName,
+                            photo: childForm.photo || prev.photo,
+                          }));
+                          handleSelectOption('adult');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#D9A62E] text-[#120B08] font-bold text-xs whitespace-nowrap"
+                      >
+                        Switch to Youth / Adult (18+) Form →
+                      </button>
+                    )}
+                    {isSelfReg && childForm.age >= 5 && childForm.age < 12 && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectOption('guardian')}
+                        className="px-3 py-1.5 rounded-lg bg-[#D9A62E] text-[#120B08] font-bold text-xs whitespace-nowrap"
+                      >
+                        Switch to Parent / Caregiver Form (Ages 5–17) →
+                      </button>
+                    )}
                   </div>
                 )}
 
                 <form onSubmit={handleChildSubmit} className="space-y-6">
-                  {/* Child Details */}
+                  {/* 1. Child / Youth Details */}
                   <div className="space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
-                      1. Child Information
+                      1. {isSelfReg ? 'Your Information' : 'Child / Youth Information'}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Child Full Name *
+                          {isSelfReg ? 'Your Full Name *' : 'Child Full Name *'}
                         </label>
                         <input
                           type="text"
@@ -343,12 +624,12 @@ export const JoinPage: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Age (5–17) *
+                          {isSelfReg ? 'Your Age (12–17) *' : 'Child Age (5–17) *'}
                         </label>
                         <input
                           type="number"
                           required
-                          min={5}
+                          min={isSelfReg ? 12 : 5}
                           max={17}
                           value={childForm.age}
                           onChange={(e) =>
@@ -362,24 +643,22 @@ export const JoinPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          School Attending *
+                          School Attending (Optional if not currently in school)
                         </label>
                         <input
                           type="text"
-                          required
                           value={childForm.school}
                           onChange={(e) => setChildForm({ ...childForm, school: e.target.value })}
-                          placeholder="e.g. GS Rusizi / EP Kamembe"
+                          placeholder="e.g. GS Rusizi / EP Kamembe (or leave blank)"
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Class / Level *
+                          Class / Level (Optional)
                         </label>
                         <input
                           type="text"
-                          required
                           value={childForm.classLevel}
                           onChange={(e) =>
                             setChildForm({ ...childForm, classLevel: e.target.value })
@@ -389,64 +668,58 @@ export const JoinPage: React.FC = () => {
                         />
                       </div>
                     </div>
+
+                    {/* Photo Upload Field */}
+                    <ApplicantPhotoUpload
+                      value={childForm.photo}
+                      onChange={(photo) => setChildForm((prev) => ({ ...prev, photo }))}
+                      label="Upload Photo of Child / Applicant"
+                      helperText="Accepts JPG, PNG, or WebP. Previewed immediately and compressed automatically for fast upload."
+                    />
                   </div>
 
-                  {/* Parents & Caregiver Details */}
+                  {/* 2. Parents, Guardian, Caregiver or Contact Details */}
                   <div className="space-y-4 pt-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
-                      2. Parents &amp; Caregiver Information
+                      2.{' '}
+                      {isSelfReg
+                        ? 'Your Contact & Optional Family / Trusted Contact'
+                        : 'Parent, Guardian, or Caregiver Information'}
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Father’s Name
-                        </label>
-                        <input
-                          type="text"
-                          value={childForm.fatherName}
-                          onChange={(e) =>
-                            setChildForm({ ...childForm, fatherName: e.target.value })
-                          }
-                          placeholder="Father's full name"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Mother’s Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={childForm.motherName}
-                          onChange={(e) =>
-                            setChildForm({ ...childForm, motherName: e.target.value })
-                          }
-                          placeholder="Mother's full name"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                        />
-                      </div>
-                    </div>
+                    {!isSelfReg && (
+                      <p className="text-xs text-[#A89585]">
+                        Includes single parents, aunts/uncles, grandparents, siblings, or any legal guardian/caregiver. Leave Father’s or Mother’s name blank if not applicable.
+                      </p>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Caregiver National ID Number (NID) *
+                          {isSelfReg
+                            ? 'Trusted Contact / Guardian Name (Optional)'
+                            : 'Parent, Guardian, or Caregiver Name *'}
                         </label>
                         <input
                           type="text"
-                          required
-                          value={childForm.caregiverIdNumber}
+                          required={!isSelfReg}
+                          value={childForm.guardianName}
                           onChange={(e) =>
-                            setChildForm({ ...childForm, caregiverIdNumber: e.target.value })
+                            setChildForm({ ...childForm, guardianName: e.target.value })
                           }
-                          placeholder="16-digit Rwandan NID"
+                          placeholder={
+                            isSelfReg
+                              ? 'Optional trusted neighbor, teacher, or relative'
+                              : 'Full name of parent, relative, or caregiver'
+                          }
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
                       </div>
+
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Caregiver Phone Number *
+                          {isSelfReg
+                            ? 'Your Phone or Trusted Contact Phone *'
+                            : 'Caregiver / Guardian Phone Number *'}
                         </label>
                         <input
                           type="tel"
@@ -460,15 +733,107 @@ export const JoinPage: React.FC = () => {
                         />
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {!isSelfReg ? (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                            Relationship to Child *
+                          </label>
+                          <select
+                            value={childForm.caregiverRelation}
+                            onChange={(e) =>
+                              setChildForm({ ...childForm, caregiverRelation: e.target.value })
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          >
+                            <option value="Parent (Mother or Father)">
+                              Parent (Mother or Father)
+                            </option>
+                            <option value="Single Parent">Single Parent</option>
+                            <option value="Relative (Aunt, Uncle, Grandparent, Sibling)">
+                              Relative (Aunt, Uncle, Grandparent, Sibling)
+                            </option>
+                            <option value="Legal Guardian / Foster Caregiver">
+                              Legal Guardian / Foster Caregiver
+                            </option>
+                            <option value="Community Caregiver">Community Caregiver</option>
+                          </select>
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                            Trusted Contact Relationship (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={childForm.caregiverRelation}
+                            onChange={(e) =>
+                              setChildForm({ ...childForm, caregiverRelation: e.target.value })
+                            }
+                            placeholder="e.g. Self, Neighbor, Teacher, Elder Sibling"
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          {isSelfReg
+                            ? 'National ID / Student Card (Optional)'
+                            : 'Caregiver National ID Number (Optional)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={childForm.caregiverIdNumber}
+                          onChange={(e) =>
+                            setChildForm({ ...childForm, caregiverIdNumber: e.target.value })
+                          }
+                          placeholder="16-digit Rwandan NID (if available)"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Father’s Name (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={childForm.fatherName}
+                          onChange={(e) =>
+                            setChildForm({ ...childForm, fatherName: e.target.value })
+                          }
+                          placeholder="Leave blank if not applicable"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Mother’s Name (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={childForm.motherName}
+                          onChange={(e) =>
+                            setChildForm({ ...childForm, motherName: e.target.value })
+                          }
+                          placeholder="Leave blank if not applicable"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Activities of Interest */}
+                  {/* 3. Activities of Interest */}
                   <div className="space-y-4 pt-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
                       3. Activities &amp; Talents in the Foundation
                     </h3>
                     <p className="text-xs text-[#D6C7B8]">
-                      Select all talent programs the child wishes to participate in:
+                      Select all talent programs {isSelfReg ? 'you wish' : 'the child wishes'} to participate in:
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {availableActivities.map((act) => {
@@ -496,15 +861,21 @@ export const JoinPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Parental Consent Agreement */}
+                  {/* 4. Consent / Safeguarding Agreement */}
                   <div className="space-y-3 pt-4 border-t border-[#D9A62E]/25">
                     <div className="p-4 rounded-xl bg-[#281912] border border-[#D9A62E]/30 text-xs text-[#D6C7B8] space-y-2">
                       <div className="flex items-center gap-2 font-bold text-[#F2C14E]">
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Parent or Legal Guardian Consent Declaration</span>
+                        <span>
+                          {isSelfReg
+                            ? 'Youth Safeguarding & Welfare Support Pledge'
+                            : 'Parent, Guardian, or Caregiver Consent Declaration'}
+                        </span>
                       </div>
                       <p className="leading-relaxed">
-                        By submitting this form, I confirm that I am the legal parent or guardian of the registered child. I give permission for the child to attend foundation rehearsals and workshops, and agree to the child safeguarding policies of Rusizi Kids Foundation.
+                        {isSelfReg
+                          ? 'By submitting this self-registration, I confirm I wish to join Rusizi Kids Foundation activities safely. RKF’s Welfare & Safeguarding Team will reach out with care to verify my wellbeing and support my participation.'
+                          : 'By submitting this form, I confirm that I am a parent, relative, or responsible caregiver/guardian of the registered child, granting permission for them to attend foundation rehearsals and workshops under RKF child safeguarding policies.'}
                       </p>
                       <label className="flex items-start gap-2.5 pt-2 cursor-pointer">
                         <input
@@ -517,7 +888,9 @@ export const JoinPage: React.FC = () => {
                           className="mt-0.5 rounded accent-[#D9A62E] w-4 h-4"
                         />
                         <span className="font-semibold text-[#F9F5F0] text-xs">
-                          I have read, agree, and grant legal guardian consent for enrollment *
+                          {isSelfReg
+                            ? 'I agree to RKF’s youth safeguarding policy and welcome Welfare Team follow-up *'
+                            : 'I have read, agree, and grant caregiver/guardian consent for enrollment *'}
                         </span>
                       </label>
                     </div>
@@ -528,7 +901,9 @@ export const JoinPage: React.FC = () => {
                       type="submit"
                       className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
                     >
-                      Submit Child Registration
+                      {isSelfReg
+                        ? 'Submit Youth Self-Registration (Ages 12–17)'
+                        : 'Submit Child Registration (Ages 5–17)'}
                     </button>
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
                       <Lock className="w-3 h-3 text-[#D9A62E]" />
@@ -542,240 +917,344 @@ export const JoinPage: React.FC = () => {
             )}
           </div>
         ) : (
-          /* System B: Adult National Membership Form */
+          /* Option C: Youth / Adult (18+ / General Community Member) Registration Form */
           <div className="bg-[#1D120D] rounded-2xl border border-[#D9A62E]/30 p-6 sm:p-10 shadow-2xl space-y-8">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F2C14E] mb-1">
                 <UserCheck className="w-4 h-4" />
-                <span>System B · Registration</span>
+                <span>Youth / Adult (18+ / General Community Member)</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0]">
-                RKF National Membership Registration (Ages 18+)
+                Youth &amp; Adult Membership Registration (Ages 18+)
               </h2>
               <p className="text-xs sm:text-sm text-[#D6C7B8] mt-1">
-                For adults residing anywhere in Rwanda who wish to join our national network as volunteer mentors, artistic coaches, community supporters, or foundation advocates.
+                For youth aged 18+ and general community members anywhere in Rwanda or diaspora wishing to join RKF as volunteer mentors, artistic coaches, community supporters, or advocates.
               </p>
             </div>
 
-            {adultSubmitted && (
-              <div className="p-4 rounded-xl bg-[#281912] border border-[#D9A62E] text-xs text-[#F9F5F0] flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#F2C14E] shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold block">Membership Application Received!</span>
-                  <span className="text-[#D6C7B8]">
-                    Your application has been logged for administrative review. An RKF coordinator will review your profile and reach out via email/phone.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {adultError && (
-              <div className="p-4 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-                <span>{adultError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleAdultSubmit} className="space-y-6">
-              <div className="space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
-                  1. Applicant Details
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      Full Legal Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={adultForm.applicantName}
-                      onChange={(e) =>
-                        setAdultForm({ ...adultForm, applicantName: e.target.value })
-                      }
-                      placeholder="e.g. Jean Damascene Hakizimana"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      Age (18+) *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min={18}
-                      max={99}
-                      value={adultForm.age}
-                      onChange={(e) =>
-                        setAdultForm({ ...adultForm, age: parseInt(e.target.value) || 0 })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    />
-                  </div>
+            {adultSubmitted ? (
+              <div className="rounded-2xl bg-[#281912] border border-[#D9A62E]/70 p-6 sm:p-8 shadow-lg space-y-6 text-center animate-fade-in">
+                <div className="w-16 h-16 rounded-full bg-[#120B08] border-2 border-[#D9A62E] text-[#F2C14E] flex items-center justify-center mx-auto shadow-md">
+                  <CheckCircle2 className="w-9 h-9" />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      Province of Residence *
-                    </label>
-                    <select
-                      value={adultForm.province}
-                      onChange={(e) => setAdultForm({ ...adultForm, province: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    >
-                      <option value="Western Province">Western Province</option>
-                      <option value="Kigali City">Kigali City</option>
-                      <option value="Northern Province">Northern Province</option>
-                      <option value="Southern Province">Southern Province</option>
-                      <option value="Eastern Province">Eastern Province</option>
-                      <option value="Diaspora">Rwandan Diaspora</option>
-                    </select>
+                <div className="space-y-2 max-w-xl mx-auto">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#F2C14E]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{adultConfirm.badge}</span>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      District *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={adultForm.district}
-                      onChange={(e) => setAdultForm({ ...adultForm, district: e.target.value })}
-                      placeholder="e.g. Rusizi, Gasabo, Rubavu..."
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    />
-                  </div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0] tracking-tight pt-1">
+                    {adultConfirm.title}
+                  </h3>
+                  <p className="text-sm sm:text-base font-semibold text-[#F2C14E]">
+                    {adultConfirm.subtitle}
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-1">
+                    {adultConfirm.helperNote}
+                  </p>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                    National ID Number (NID) / Passport *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={adultForm.idNumber}
-                    onChange={(e) => setAdultForm({ ...adultForm, idNumber: e.target.value })}
-                    placeholder="16-digit Rwandan NID"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4 pt-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
-                  2. Contact &amp; Membership Category
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={adultForm.email}
-                      onChange={(e) => setAdultForm({ ...adultForm, email: e.target.value })}
-                      placeholder="your.email@example.rw"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    />
+                {/* Official General & Youth Community WhatsApp Group Card */}
+                <div className="max-w-lg mx-auto bg-[#1D120D] rounded-2xl border border-[#D9A62E]/35 p-6 shadow-md space-y-4">
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+                    <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                    <span>{adultConfirm.sectionTitle}</span>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={adultForm.phone}
-                      onChange={(e) => setAdultForm({ ...adultForm, phone: e.target.value })}
-                      placeholder="+250 788 000 000"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                    />
-                  </div>
-                </div>
+                  <p className="text-sm text-[#D6C7B8] leading-relaxed">
+                    {adultConfirm.message}
+                  </p>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                    Membership Category *
-                  </label>
-                  <select
-                    value={adultForm.membershipCategory}
-                    onChange={(e) =>
-                      setAdultForm({
-                        ...adultForm,
-                        membershipCategory: e.target.value as any,
-                      })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                  <a
+                    href={adultConfirm.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-sm tracking-wide shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
                   >
-                    <option value="Volunteer Mentor">
-                      Volunteer Mentor (Homework &amp; Life Skills)
-                    </option>
-                    <option value="Artistic Coach">
-                      Artistic Coach (Dance, Music, Acting, Fashion)
-                    </option>
-                    <option value="Community Supporter">
-                      Community Supporter (Events &amp; Logistics)
-                    </option>
-                    <option value="National Advocate">
-                      National Advocate (Promoting RKF across Rwanda)
-                    </option>
-                  </select>
+                    <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                    <span>{adultConfirm.buttonText}</span>
+                    <ExternalLink className="w-4 h-4 opacity-90 shrink-0" />
+                  </a>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                    Motivation &amp; Skills Statement *
-                  </label>
-                  <textarea
-                    required
-                    rows={4}
-                    value={adultForm.motivation}
-                    onChange={(e) => setAdultForm({ ...adultForm, motivation: e.target.value })}
-                    placeholder="Describe your background and why you wish to support the children of Rusizi..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
-                  />
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdultSubmitted(false)}
+                    className="px-4 py-2.5 text-xs font-bold text-[#F2C14E] hover:bg-[#1D120D] border border-[#D9A62E]/40 rounded-lg transition-colors"
+                  >
+                    + Submit Another Application
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('home')}
+                    className="px-5 py-2.5 text-xs font-bold text-[#120B08] bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] rounded-lg transition-all inline-flex items-center gap-1.5"
+                  >
+                    <span>Return to Home</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
+            ) : (
+              <>
+                {adultError && (
+                  <div className="p-4 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      <span>{adultError}</span>
+                    </div>
+                    {adultForm.age >= 5 && adultForm.age <= 17 && (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChildForm((prev) => ({
+                              ...prev,
+                              age: adultForm.age,
+                              childName: adultForm.applicantName || prev.childName,
+                              photo: adultForm.photo || prev.photo,
+                            }));
+                            handleSelectOption('guardian');
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#D9A62E] text-[#120B08] font-bold text-xs whitespace-nowrap"
+                        >
+                          Parent/Caregiver Form →
+                        </button>
+                        {adultForm.age >= 12 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChildForm((prev) => ({
+                                ...prev,
+                                age: adultForm.age,
+                                childName: adultForm.applicantName || prev.childName,
+                                photo: adultForm.photo || prev.photo,
+                              }));
+                              handleSelectOption('self_unaccompanied');
+                            }}
+                            className="px-3 py-1.5 rounded-lg border border-[#D9A62E] text-[#F2C14E] font-bold text-xs whitespace-nowrap"
+                          >
+                            Youth Self-Registration (12–17) →
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
-                >
-                  Submit Membership Application
-                </button>
-                <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
-                  <Lock className="w-3 h-3 text-[#D9A62E]" />
-                  <span>
-                    Applications undergo administrative background review per our safeguarding policy
-                  </span>
-                </div>
-              </div>
-            </form>
+                <form onSubmit={handleAdultSubmit} className="space-y-6">
+                  <div className="space-y-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
+                      1. Applicant Details
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Full Legal Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={adultForm.applicantName}
+                          onChange={(e) =>
+                            setAdultForm({ ...adultForm, applicantName: e.target.value })
+                          }
+                          placeholder="e.g. Jean Damascene Hakizimana"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Age (18+) *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={18}
+                          max={99}
+                          value={adultForm.age}
+                          onChange={(e) =>
+                            setAdultForm({ ...adultForm, age: parseInt(e.target.value) || 0 })
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Province of Residence *
+                        </label>
+                        <select
+                          value={adultForm.province}
+                          onChange={(e) => setAdultForm({ ...adultForm, province: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        >
+                          <option value="Western Province">Western Province</option>
+                          <option value="Kigali City">Kigali City</option>
+                          <option value="Northern Province">Northern Province</option>
+                          <option value="Southern Province">Southern Province</option>
+                          <option value="Eastern Province">Eastern Province</option>
+                          <option value="Diaspora">Rwandan Diaspora</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          District *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={adultForm.district}
+                          onChange={(e) => setAdultForm({ ...adultForm, district: e.target.value })}
+                          placeholder="e.g. Rusizi, Gasabo, Rubavu..."
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                        National ID Number (NID) / Passport *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={adultForm.idNumber}
+                        onChange={(e) => setAdultForm({ ...adultForm, idNumber: e.target.value })}
+                        placeholder="16-digit Rwandan NID"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                      />
+                    </div>
+
+                    {/* Photo Upload Field */}
+                    <ApplicantPhotoUpload
+                      value={adultForm.photo}
+                      onChange={(photo) => setAdultForm((prev) => ({ ...prev, photo }))}
+                      label="Upload Photo of Child / Applicant"
+                      helperText="Accepts JPG, PNG, or WebP. Previewed immediately and compressed automatically for fast upload."
+                    />
+                  </div>
+
+                  <div className="space-y-4 pt-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
+                      2. Contact &amp; Membership Category
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={adultForm.email}
+                          onChange={(e) => setAdultForm({ ...adultForm, email: e.target.value })}
+                          placeholder="your.email@example.rw"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={adultForm.phone}
+                          onChange={(e) => setAdultForm({ ...adultForm, phone: e.target.value })}
+                          placeholder="+250 788 000 000"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                        Membership Category *
+                      </label>
+                      <select
+                        value={adultForm.membershipCategory}
+                        onChange={(e) =>
+                          setAdultForm({
+                            ...adultForm,
+                            membershipCategory: e.target.value as
+                              | 'Volunteer Mentor'
+                              | 'Community Supporter'
+                              | 'Artistic Coach'
+                              | 'National Advocate',
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                      >
+                        <option value="Volunteer Mentor">
+                          Volunteer Mentor (Homework &amp; Life Skills)
+                        </option>
+                        <option value="Artistic Coach">
+                          Artistic Coach (Dance, Music, Acting, Fashion)
+                        </option>
+                        <option value="Community Supporter">
+                          Community Supporter (Events &amp; Logistics)
+                        </option>
+                        <option value="National Advocate">
+                          National Advocate (Promoting RKF across Rwanda)
+                        </option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                        Motivation &amp; Skills Statement *
+                      </label>
+                      <textarea
+                        required
+                        rows={4}
+                        value={adultForm.motivation}
+                        onChange={(e) => setAdultForm({ ...adultForm, motivation: e.target.value })}
+                        placeholder="Describe your background and why you wish to support the children of Rusizi..."
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
+                    >
+                      Submit Membership Application (18+)
+                    </button>
+                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
+                      <Lock className="w-3 h-3 text-[#D9A62E]" />
+                      <span>
+                        Applications undergo administrative background review per our safeguarding policy
+                      </span>
+                    </div>
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         )}
       </section>
 
-      {/* Immediate Post-Submission Child Registration Confirmation Modal */}
-      {showChildSuccessModal && (
+      {/* Smart Registration-Type & Age-Based Post-Submission Confirmation Modal */}
+      {confirmationModal && activeModalConfig && (
         <div
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="child-reg-success-title"
+          aria-labelledby="reg-success-modal-title"
         >
           <div className="bg-[#1D120D] border-2 border-[#D9A62E] rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden relative">
             <div className="bg-[#120B08] px-6 py-4 flex items-center justify-between border-b border-[#D9A62E]/30">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#F2C14E]">
                 <Sparkles className="w-4 h-4" />
-                <span>Official Enrollment Confirmation</span>
+                <span>{activeModalConfig.badge}</span>
               </div>
               <button
                 type="button"
-                onClick={() => setShowChildSuccessModal(false)}
+                onClick={() => setConfirmationModal(null)}
                 aria-label="Close confirmation modal"
                 className="p-1.5 rounded-lg text-[#D6C7B8] hover:text-[#F2C14E] hover:bg-[#281912] transition-colors"
               >
@@ -790,37 +1269,33 @@ export const JoinPage: React.FC = () => {
 
               <div className="space-y-2">
                 <h3
-                  id="child-reg-success-title"
+                  id="reg-success-modal-title"
                   className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0]"
                 >
-                  {settings.registrationWhatsAppTitle || 'Registration Submitted Successfully!'}
+                  {activeModalConfig.title}
                 </h3>
                 <p className="text-sm font-semibold text-[#F2C14E]">
-                  {settings.registrationWhatsAppSubtitle ||
-                    'Thank you for registering your child with Rusizi Kids Foundation.'}
+                  {activeModalConfig.subtitle}
                 </p>
                 <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
-                  {settings.registrationWhatsAppMessage ||
-                    'Stay connected with updates, schedules, and announcements by joining the official Parents WhatsApp Group.'}
+                  {activeModalConfig.message}
                 </p>
               </div>
 
               <a
-                href={whatsAppInviteUrl}
+                href={activeModalConfig.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-sm tracking-wide shadow-lg hover:shadow-xl transition-all"
               >
                 <WhatsAppIcon className="w-5 h-5 shrink-0" />
-                <span>
-                  {settings.registrationWhatsAppButtonText || 'Join Parents WhatsApp Group'}
-                </span>
+                <span>{activeModalConfig.buttonText}</span>
                 <ExternalLink className="w-4 h-4 opacity-90 shrink-0" />
               </a>
 
               <button
                 type="button"
-                onClick={() => setShowChildSuccessModal(false)}
+                onClick={() => setConfirmationModal(null)}
                 className="text-xs font-semibold text-[#A89585] hover:text-[#F2C14E] transition-colors pt-1"
               >
                 Close &amp; Continue Browsing

@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const FALLBACK_LOGO_URL = '/logo.png';
-export const FALLBACK_PHOTO_URL = '/assets/aistudio/New_Recording_69_2dab5d6c.jpeg';
+export const FALLBACK_PHOTO_URL = '/rkf-group-photo.jpg';
 export const FALLBACK_MENTORSHIP_URL = '/assets/aistudio/New_Recording_47_6a9ce814.jpeg';
 
 /**

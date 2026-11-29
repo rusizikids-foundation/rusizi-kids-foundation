@@ -325,10 +325,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [settings, setSettings] = useState<WebsiteSettings>(() => {
     const loaded = loadStored<Partial<WebsiteSettings>>(STORAGE_KEYS.SETTINGS, initialSettings);
     const merged = normalizeSettings(loaded);
-    if (
-      !merged.registrationWhatsAppUrl ||
-      merged.registrationWhatsAppUrl.includes('FMzmMgtxMQmGj6ziAeVhMg')
-    ) {
+    if (!merged.registrationWhatsAppUrl) {
       merged.registrationWhatsAppUrl = initialSettings.registrationWhatsAppUrl;
     }
     if (!merged.registrationWhatsAppTitle) {
@@ -343,11 +340,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!merged.registrationWhatsAppButtonText) {
       merged.registrationWhatsAppButtonText = initialSettings.registrationWhatsAppButtonText;
     }
-    if (
-      merged.socialLinks &&
-      (!merged.socialLinks.whatsAppGroup ||
-        merged.socialLinks.whatsAppGroup.includes('FMzmMgtxMQmGj6ziAeVhMg'))
-    ) {
+    if (!merged.adultWhatsAppTitle) {
+      merged.adultWhatsAppTitle = initialSettings.adultWhatsAppTitle;
+    }
+    if (!merged.adultWhatsAppSubtitle) {
+      merged.adultWhatsAppSubtitle = initialSettings.adultWhatsAppSubtitle;
+    }
+    if (!merged.adultWhatsAppMessage) {
+      merged.adultWhatsAppMessage = initialSettings.adultWhatsAppMessage;
+    }
+    if (!merged.adultWhatsAppButtonText) {
+      merged.adultWhatsAppButtonText = initialSettings.adultWhatsAppButtonText;
+    }
+    if (merged.socialLinks && !merged.socialLinks.whatsAppGroup) {
       merged.socialLinks.whatsAppGroup = 'https://chat.whatsapp.com/FysXKjXF5GG3eW5kSPy044';
     }
     if (!merged.googleMapsShareUrl) {
@@ -1389,8 +1394,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const submitChildRegistration = (reg: Omit<ChildRegistration, 'id' | 'dateSubmitted' | 'status'>) => {
     const id = 'reg-' + Date.now();
     const dateSubmitted = new Date().toISOString().split('T')[0];
+    const isSelfUnaccompanied = reg.registrationType === 'self_unaccompanied';
     const newRecord: ChildRegistration = {
       ...reg,
+      registrationType: reg.registrationType || 'guardian',
+      needsWelfareFollowUp: isSelfUnaccompanied || Boolean(reg.needsWelfareFollowUp),
       id,
       dateSubmitted,
       status: 'pending',
@@ -1400,7 +1408,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CHILD_REGS, next);
       return next;
     });
-    addToast('Registration submitted successfully! Our team will contact the caregiver.', 'success');
+    addToast(
+      isSelfUnaccompanied
+        ? 'Registration submitted! Our Welfare & Safeguarding Team will reach out to support you.'
+        : 'Registration submitted successfully! Our team will contact the parent, guardian, or caregiver.',
+      'success'
+    );
     return true;
   };
 

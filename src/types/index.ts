@@ -114,10 +114,15 @@ export interface ChildRegistration {
   age: number;
   school: string;
   classLevel: string;
+  registrationType?: 'guardian' | 'self_unaccompanied';
+  needsWelfareFollowUp?: boolean;
+  caregiverRelation?: string;
+  guardianName?: string;
   fatherName: string;
   motherName: string;
   caregiverIdNumber: string;
   caregiverPhone: string;
+  photo?: string;
   activitiesInterest: string[];
   parentConsent: boolean;
   dateSubmitted: string;
@@ -133,6 +138,7 @@ export interface AdultMembership {
   idNumber: string;
   email: string;
   phone: string;
+  photo?: string;
   membershipCategory: 'Volunteer Mentor' | 'Community Supporter' | 'Artistic Coach' | 'National Advocate';
   motivation: string;
   dateSubmitted: string;
@@ -270,6 +276,10 @@ export interface WebsiteSettings {
   registrationWhatsAppSubtitle?: string;
   registrationWhatsAppMessage?: string;
   registrationWhatsAppButtonText?: string;
+  adultWhatsAppTitle?: string;
+  adultWhatsAppSubtitle?: string;
+  adultWhatsAppMessage?: string;
+  adultWhatsAppButtonText?: string;
 
   // Donation & Payment Methods
   donationMomoUssdCode?: string;

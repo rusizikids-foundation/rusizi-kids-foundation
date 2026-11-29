@@ -45,6 +45,8 @@ import {
   Loader2,
   ExternalLink,
   AlertCircle,
+  User,
+  X,
 } from 'lucide-react';
 import { GITHUB_SYNC_CONFIG } from '../utils/cloudSync';
 
@@ -209,8 +211,13 @@ export const AdminDashboard: React.FC = () => {
   // Filter terms
   const [childRegFilter, setChildRegFilter] = useState<string>('all');
   const [adultMemFilter, setAdultMemFilter] = useState<string>('all');
+  const [previewApplicantPhoto, setPreviewApplicantPhoto] = useState<{
+    url: string;
+    name: string;
+  } | null>(null);
 
   const pendingChildRegs = childRegistrations.filter((r) => r.status === 'pending').length;
+  const welfareFollowUpCount = childRegistrations.filter((r) => r.needsWelfareFollowUp).length;
   const pendingAdultMems = adultMemberships.filter((m) => m.status === 'pending').length;
   const unreadMessages = contactMessages.filter((m) => !m.read).length;
 
@@ -808,101 +815,210 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Post-Registration Parents WhatsApp Invite Settings */}
-                <div className={`${CARD_CLASS} space-y-5`}>
+                {/* Post-Registration Age-Based WhatsApp Groups & Confirmation Settings */}
+                <div className={`${CARD_CLASS} space-y-6`}>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9A62E]/25 pb-3">
                     <div>
                       <div className="flex items-center gap-2">
                         <MessageCircle className="w-4 h-4 text-[#25D366]" />
                         <h3 className="text-base font-bold text-[#F9F5F0]">
-                          Post-Registration Parents WhatsApp Confirmation
+                          Age-Based WhatsApp Group Routing &amp; Confirmation Settings
                         </h3>
                       </div>
                       <p className="text-xs text-[#A89585]">
-                        Customize the thank-you screen and WhatsApp group invite button displayed immediately after a parent submits Child Registration.
+                        Configure both official WhatsApp group invite links and tailored post-registration thank-you messages based on applicant age.
                       </p>
                     </div>
                     <button type="button" onClick={handleSaveSettings} className={GOLD_BTN_CLASS}>
                       <Check className="w-3.5 h-3.5" />
-                      <span>Save Confirmation</span>
+                      <span>Save WhatsApp Groups</span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="md:col-span-2">
-                      <label className={LABEL_CLASS}>
-                        Official Parents WhatsApp Group Invite Link
-                      </label>
-                      <input
-                        type="url"
-                        value={settingsForm.registrationWhatsAppUrl || ''}
-                        onChange={(e) =>
-                          setSettingsForm({
-                            ...settingsForm,
-                            registrationWhatsAppUrl: e.target.value,
-                          })
-                        }
-                        placeholder="https://chat.whatsapp.com/..."
-                        className={`${INPUT_CLASS} font-mono text-[#F2C14E]`}
-                      />
+                  {/* Group 1: Parents & Guardians WhatsApp Group (Option A: Ages 5-17) */}
+                  <div className="rounded-xl border border-[#25D366]/30 bg-[#1B120C]/80 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9A62E]/20 pb-2.5">
+                      <div>
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#25D366] bg-[#25D366]/10 border border-[#25D366]/30 px-2 py-0.5 rounded-full mb-1">
+                          Option A · Ages 5–17 (Parent, Guardian, or Caregiver)
+                        </span>
+                        <h4 className="text-sm font-bold text-[#F9F5F0]">
+                          1. Parents &amp; Guardians WhatsApp Group
+                        </h4>
+                      </div>
                     </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Confirmation Headline</label>
-                      <input
-                        type="text"
-                        value={settingsForm.registrationWhatsAppTitle || ''}
-                        onChange={(e) =>
-                          setSettingsForm({
-                            ...settingsForm,
-                            registrationWhatsAppTitle: e.target.value,
-                          })
-                        }
-                        className={`${INPUT_CLASS} font-bold`}
-                      />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>
+                          Official Parents &amp; Guardians WhatsApp Group Invite Link
+                        </label>
+                        <input
+                          type="url"
+                          value={settingsForm.registrationWhatsAppUrl || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              registrationWhatsAppUrl: e.target.value,
+                            })
+                          }
+                          placeholder="https://chat.whatsapp.com/FMzmMgtxMQmGj6ziAeVhMg"
+                          className={`${INPUT_CLASS} font-mono text-[#F2C14E]`}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>Parents Confirmation Headline</label>
+                        <input
+                          type="text"
+                          value={settingsForm.registrationWhatsAppTitle || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              registrationWhatsAppTitle: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} font-bold`}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>Parents WhatsApp Button Label</label>
+                        <input
+                          type="text"
+                          value={settingsForm.registrationWhatsAppButtonText || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              registrationWhatsAppButtonText: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} font-bold`}
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>Parent/Guardian Thank-You Subtitle</label>
+                        <input
+                          type="text"
+                          value={settingsForm.registrationWhatsAppSubtitle || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              registrationWhatsAppSubtitle: e.target.value,
+                            })
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>
+                          Call-To-Action Message (Inviting Parents &amp; Guardians to WhatsApp Group)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={settingsForm.registrationWhatsAppMessage || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              registrationWhatsAppMessage: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} leading-relaxed`}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className={LABEL_CLASS}>WhatsApp Button Label</label>
-                      <input
-                        type="text"
-                        value={settingsForm.registrationWhatsAppButtonText || ''}
-                        onChange={(e) =>
-                          setSettingsForm({
-                            ...settingsForm,
-                            registrationWhatsAppButtonText: e.target.value,
-                          })
-                        }
-                        className={`${INPUT_CLASS} font-bold`}
-                      />
+                  </div>
+
+                  {/* Group 2: General & Youth Community WhatsApp Group (Options B & C) */}
+                  <div className="rounded-xl border border-[#D9A62E]/30 bg-[#1B120C]/80 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9A62E]/20 pb-2.5">
+                      <div>
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] bg-[#D9A62E]/15 border border-[#D9A62E]/35 px-2 py-0.5 rounded-full mb-1">
+                          Options B &amp; C · Self-Registered Youth (12–17) &amp; Adults (18+)
+                        </span>
+                        <h4 className="text-sm font-bold text-[#F9F5F0]">
+                          2. RKF General &amp; Youth Community WhatsApp Group
+                        </h4>
+                      </div>
                     </div>
-                    <div className="md:col-span-2">
-                      <label className={LABEL_CLASS}>Warm Thank-You Subtitle</label>
-                      <input
-                        type="text"
-                        value={settingsForm.registrationWhatsAppSubtitle || ''}
-                        onChange={(e) =>
-                          setSettingsForm({
-                            ...settingsForm,
-                            registrationWhatsAppSubtitle: e.target.value,
-                          })
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <label className={LABEL_CLASS}>
-                        Call-To-Action Message (Inviting Parents to Join WhatsApp Group)
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={settingsForm.registrationWhatsAppMessage || ''}
-                        onChange={(e) =>
-                          setSettingsForm({
-                            ...settingsForm,
-                            registrationWhatsAppMessage: e.target.value,
-                          })
-                        }
-                        className={`${INPUT_CLASS} leading-relaxed`}
-                      />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>
+                          Official General &amp; Youth Community WhatsApp Group Invite Link
+                        </label>
+                        <input
+                          type="url"
+                          value={settingsForm.socialLinks?.whatsAppGroup || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              socialLinks: {
+                                ...settingsForm.socialLinks,
+                                whatsAppGroup: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="https://chat.whatsapp.com/FysXKjXF5GG3eW5kSPy044"
+                          className={`${INPUT_CLASS} font-mono text-[#F2C14E]`}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>Community Confirmation Headline</label>
+                        <input
+                          type="text"
+                          value={settingsForm.adultWhatsAppTitle || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              adultWhatsAppTitle: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} font-bold`}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>Community WhatsApp Button Label</label>
+                        <input
+                          type="text"
+                          value={settingsForm.adultWhatsAppButtonText || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              adultWhatsAppButtonText: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} font-bold`}
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>Community Welcome Subtitle</label>
+                        <input
+                          type="text"
+                          value={settingsForm.adultWhatsAppSubtitle || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              adultWhatsAppSubtitle: e.target.value,
+                            })
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className={LABEL_CLASS}>
+                          Call-To-Action Message (Inviting Self-Registered Youth &amp; 18+ Joiners)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={settingsForm.adultWhatsAppMessage || ''}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              adultWhatsAppMessage: e.target.value,
+                            })
+                          }
+                          className={`${INPUT_CLASS} leading-relaxed`}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2471,7 +2587,7 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-[11px] font-medium text-[#D6C7B8] mb-1">
-                          WhatsApp Community Group URL
+                          General &amp; Youth (18+) Community WhatsApp Group URL
                         </label>
                         <input
                           type="text"
@@ -2624,16 +2740,24 @@ export const AdminDashboard: React.FC = () => {
               </div>
             )}
 
-            {/* 11. CHILD REGISTRATIONS TAB */}
+            {/* 11. CHILD REGISTRATIONS TAB (REGISTRATIONS INBOX) */}
             {activeTab === 'child_regs' && (
               <div className={`${CARD_CLASS} space-y-4`}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9A62E]/25 pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#F9F5F0]">
-                      Child Registrations Submissions ({childRegistrations.length})
-                    </h3>
-                    <p className="text-xs text-[#A89585]">
-                      Private data for children aged 5–17 submitted by their parent or guardian.
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-[#F9F5F0]">
+                        Child &amp; Youth Registrations Inbox ({childRegistrations.length})
+                      </h3>
+                      {welfareFollowUpCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                          <HeartHandshake className="w-3 h-3" />
+                          <span>{welfareFollowUpCount} Needs Welfare Follow-up</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#A89585] mt-0.5">
+                      Includes parent/guardian/relative registrations (ages 5–17) and self-registered youth without parents/guardians (ages 12–17).
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -2642,7 +2766,8 @@ export const AdminDashboard: React.FC = () => {
                       onChange={(e) => setChildRegFilter(e.target.value)}
                       className="px-3 py-1.5 border border-[#D9A62E]/30 rounded-lg text-xs bg-[#120B08] text-[#F9F5F0]"
                     >
-                      <option value="all">All Statuses</option>
+                      <option value="all">All Applications</option>
+                      <option value="needs_welfare">Needs Welfare Follow-up</option>
                       <option value="pending">Pending</option>
                       <option value="approved">Approved</option>
                       <option value="contacted">Contacted</option>
@@ -2652,101 +2777,177 @@ export const AdminDashboard: React.FC = () => {
 
                 <div className="space-y-3">
                   {childRegistrations
-                    .filter((r) => (childRegFilter === 'all' ? true : r.status === childRegFilter))
-                    .map((reg) => (
-                      <div key={reg.id} className={`${INNER_CARD_CLASS} space-y-2`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-bold text-[#F9F5F0]">{reg.childName}</h4>
-                            <span className="text-[11px] text-[#A89585]">(Age {reg.age})</span>
-                            <span
-                              className={`text-[10px] font-bold uppercase tracking-wider ${
-                                reg.status === 'approved'
-                                  ? 'text-[#F2C14E]'
-                                  : reg.status === 'contacted'
-                                  ? 'text-[#D6C7B8]'
-                                  : 'text-amber-300'
-                              }`}
-                            >
-                              · {reg.status}
-                            </span>
+                    .filter((r) => {
+                      if (childRegFilter === 'all') return true;
+                      if (childRegFilter === 'needs_welfare') return Boolean(r.needsWelfareFollowUp);
+                      return r.status === childRegFilter;
+                    })
+                    .map((reg) => {
+                      const isWelfare =
+                        Boolean(reg.needsWelfareFollowUp) ||
+                        reg.registrationType === 'self_unaccompanied';
+                      return (
+                        <div
+                          key={reg.id}
+                          className={`${INNER_CARD_CLASS} space-y-3 ${
+                            isWelfare ? 'border-amber-400/50 bg-[#2A1A10]' : ''
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              {/* Applicant Photo Preview */}
+                              {reg.photo ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewApplicantPhoto({
+                                      url: reg.photo!,
+                                      name: reg.childName,
+                                    })
+                                  }
+                                  className="w-16 h-16 rounded-xl overflow-hidden border border-[#D9A62E]/50 bg-[#120B08] shrink-0 hover:ring-2 hover:ring-[#F2C14E] transition-all"
+                                  title="Click to enlarge applicant photo"
+                                >
+                                  <img
+                                    src={reg.photo}
+                                    alt={reg.childName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              ) : (
+                                <div className="w-16 h-16 rounded-xl border border-[#D9A62E]/25 bg-[#120B08] flex flex-col items-center justify-center text-[#A89585] shrink-0">
+                                  <User className="w-5 h-5 text-[#D9A62E]/50" />
+                                  <span className="text-[9px] mt-0.5">No Photo</span>
+                                </div>
+                              )}
+
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-sm font-bold text-[#F9F5F0]">{reg.childName}</h4>
+                                  <span className="text-[11px] text-[#A89585]">(Age {reg.age})</span>
+                                  <span
+                                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                                      reg.status === 'approved'
+                                        ? 'text-[#F2C14E]'
+                                        : reg.status === 'contacted'
+                                        ? 'text-[#D6C7B8]'
+                                        : 'text-amber-300'
+                                    }`}
+                                  >
+                                    · {reg.status}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {isWelfare && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200">
+                                      <HeartHandshake className="w-3 h-3" />
+                                      <span>Needs Welfare Follow-up</span>
+                                    </span>
+                                  )}
+                                  {reg.registrationType === 'self_unaccompanied' && (
+                                    <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#120B08] border border-[#D9A62E]/35 text-[#F2C14E]">
+                                      Self-Registered (12–17)
+                                    </span>
+                                  )}
+                                  {reg.caregiverRelation && reg.registrationType !== 'self_unaccompanied' && (
+                                    <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#120B08] border border-[#D9A62E]/25 text-[#D6C7B8]">
+                                      {reg.caregiverRelation}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={reg.status}
+                                onChange={(e) =>
+                                  updateChildRegStatus(
+                                    reg.id,
+                                    e.target.value as 'pending' | 'approved' | 'contacted'
+                                  )
+                                }
+                                className="text-[11px] border border-[#D9A62E]/30 rounded px-2 py-1 bg-[#120B08] text-[#F9F5F0] font-medium"
+                              >
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="contacted">Contacted</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  requestDelete(reg.childName || 'Child Registration', () =>
+                                    deleteChildReg(reg.id)
+                                  )
+                                }
+                                className="p-1 text-[#A89585] hover:text-red-400"
+                                title="Delete registration"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <select
-                              value={reg.status}
-                              onChange={(e) =>
-                                updateChildRegStatus(
-                                  reg.id,
-                                  e.target.value as 'pending' | 'approved' | 'contacted'
-                                )
-                              }
-                              className="text-[11px] border border-[#D9A62E]/30 rounded px-2 py-1 bg-[#120B08] text-[#F9F5F0] font-medium"
-                            >
-                              <option value="pending">Pending</option>
-                              <option value="approved">Approved</option>
-                              <option value="contacted">Contacted</option>
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                requestDelete(reg.childName || 'Child Registration', () =>
-                                  deleteChildReg(reg.id)
-                                )
-                              }
-                              className="p-1 text-[#A89585] hover:text-red-400"
-                              title="Delete registration"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px] text-[#D6C7B8] pt-1 border-t border-[#D9A62E]/15">
+                            <div>
+                              <span className="font-semibold text-[#F2C14E] block">
+                                School / Class:
+                              </span>
+                              <span>
+                                {reg.school || 'Not specified'} · {reg.classLevel || 'N/A'}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-semibold text-[#F2C14E] block">
+                                {isWelfare ? 'Applicant / Trusted Phone:' : 'Caregiver Phone:'}
+                              </span>
+                              <a
+                                href={`tel:${reg.caregiverPhone}`}
+                                className="text-[#F9F5F0] font-mono tabular-nums font-bold hover:text-[#F2C14E]"
+                              >
+                                {reg.caregiverPhone}
+                              </a>
+                            </div>
+                            <div>
+                              <span className="font-semibold text-[#F2C14E] block">
+                                {isWelfare ? 'Contact / Family Info:' : 'Caregiver / Parents:'}
+                              </span>
+                              <span>
+                                {reg.guardianName ? `${reg.guardianName}` : ''}
+                                {reg.guardianName && (reg.fatherName || reg.motherName) ? ' · ' : ''}
+                                {reg.fatherName ? `Father: ${reg.fatherName}` : ''}
+                                {reg.fatherName && reg.motherName ? ' · ' : ''}
+                                {reg.motherName ? `Mother: ${reg.motherName}` : ''}
+                                {!reg.guardianName && !reg.fatherName && !reg.motherName
+                                  ? isWelfare
+                                    ? 'Unaccompanied / Self-Registered'
+                                    : 'Caregiver Listed'
+                                  : ''}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-semibold text-[#F2C14E] block">Talents:</span>
+                              <span>{reg.activitiesInterest?.join(', ')}</span>
+                            </div>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-[#D6C7B8] pt-1">
-                          <div>
-                            <span className="font-semibold text-[#F2C14E] block">
-                              School / Class:
-                            </span>
-                            <span>
-                              {reg.school} · {reg.classLevel}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="font-semibold text-[#F2C14E] block">
-                              Guardian Phone:
-                            </span>
-                            <a
-                              href={`tel:${reg.caregiverPhone}`}
-                              className="text-[#F9F5F0] font-mono tabular-nums font-bold hover:text-[#F2C14E]"
-                            >
-                              {reg.caregiverPhone}
-                            </a>
-                          </div>
-                          <div>
-                            <span className="font-semibold text-[#F2C14E] block">Parents:</span>
-                            <span>
-                              Father: {reg.fatherName || 'N/A'} · Mother: {reg.motherName || 'N/A'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="font-semibold text-[#F2C14E] block">Talents:</span>
-                            <span>{reg.activitiesInterest?.join(', ')}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               </div>
             )}
 
-            {/* 12. ADULT MEMBERSHIPS TAB */}
+            {/* 12. ADULT MEMBERSHIPS TAB (REGISTRATIONS INBOX) */}
             {activeTab === 'adult_mems' && (
               <div className={`${CARD_CLASS} space-y-4`}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9A62E]/25 pb-3">
                   <div>
                     <h3 className="text-base font-bold text-[#F9F5F0]">
-                      National Adult Memberships ({adultMemberships.length})
+                      Youth (18+) &amp; Adult Community Memberships ({adultMemberships.length})
                     </h3>
                     <p className="text-xs text-[#A89585]">
-                      Applications from adult volunteers and mentors across Rwanda.
+                      Applications from youth aged 18+, adult volunteers, coaches, and mentors across Rwanda.
                     </p>
                   </div>
                   <select
@@ -2764,15 +2965,44 @@ export const AdminDashboard: React.FC = () => {
                   {adultMemberships
                     .filter((m) => (adultMemFilter === 'all' ? true : m.status === adultMemFilter))
                     .map((mem) => (
-                      <div key={mem.id} className={`${INNER_CARD_CLASS} space-y-2`}>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="text-xs font-bold text-[#F9F5F0]">
-                              {mem.applicantName}
-                            </h4>
-                            <span className="text-[11px] text-[#F2C14E] font-semibold">
-                              {mem.membershipCategory}
-                            </span>
+                      <div key={mem.id} className={`${INNER_CARD_CLASS} space-y-2.5`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            {mem.photo ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewApplicantPhoto({
+                                    url: mem.photo!,
+                                    name: mem.applicantName,
+                                  })
+                                }
+                                className="w-14 h-14 rounded-xl overflow-hidden border border-[#D9A62E]/50 bg-[#120B08] shrink-0 hover:ring-2 hover:ring-[#F2C14E] transition-all"
+                                title="Click to enlarge applicant photo"
+                              >
+                                <img
+                                  src={mem.photo}
+                                  alt={mem.applicantName}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            ) : (
+                              <div className="w-14 h-14 rounded-xl border border-[#D9A62E]/25 bg-[#120B08] flex flex-col items-center justify-center text-[#A89585] shrink-0">
+                                <User className="w-5 h-5 text-[#D9A62E]/50" />
+                                <span className="text-[9px] mt-0.5">No Photo</span>
+                              </div>
+                            )}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-bold text-[#F9F5F0]">
+                                  {mem.applicantName}
+                                </h4>
+                                <span className="text-[11px] text-[#A89585]">(Age {mem.age})</span>
+                              </div>
+                              <span className="text-[11px] text-[#F2C14E] font-semibold">
+                                {mem.membershipCategory}
+                              </span>
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <select
@@ -3148,6 +3378,40 @@ export const AdminDashboard: React.FC = () => {
           }}
         />
       )}
+      {/* MODAL: APPLICANT PHOTO LIGHTBOX */}
+      {previewApplicantPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in"
+          onClick={() => setPreviewApplicantPhoto(null)}
+        >
+          <div
+            className="bg-[#1D120D] border-2 border-[#D9A62E] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#D9A62E]/25 bg-[#120B08]">
+              <span className="text-xs font-bold text-[#F2C14E] truncate">
+                Applicant Photo · {previewApplicantPhoto.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewApplicantPhoto(null)}
+                className="p-1 rounded-lg text-[#D6C7B8] hover:text-[#F2C14E] hover:bg-[#281912]"
+                aria-label="Close photo preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 flex items-center justify-center bg-[#120B08]">
+              <img
+                src={previewApplicantPhoto.url}
+                alt={previewApplicantPhoto.name}
+                className="max-h-[70vh] w-auto rounded-xl object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL: PERMANENT DELETE CONFIRMATION */}
       {pendingDelete && (
         <div

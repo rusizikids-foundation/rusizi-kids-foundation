@@ -33,9 +33,11 @@ export const ChildrenPhotoShowcase: React.FC<ChildrenPhotoShowcaseProps> = ({
       : [
           {
             id: 'fallback-hero',
-            image: settings.heroImage || '/assets/aistudio/New_Recording_69_2dab5d6c.jpeg',
+            image: settings.heroImage || '/rkf-group-photo.jpg',
             category: 'Youth Talent Academy',
-            title: settings.heroCaptionTitle || 'Empowering Young Voices in Rusizi',
+            title:
+              settings.heroCaptionTitle ||
+              'Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda',
             subtitle: 'Dance · Film · Music · Fashion · Education',
             caption:
               settings.heroDescription ||
@@ -105,7 +107,13 @@ export const ChildrenPhotoShowcase: React.FC<ChildrenPhotoShowcaseProps> = ({
           >
             <img
               src={slide.image || FALLBACK_PHOTO_URL}
-              alt={slide.title}
+              alt={
+                slide.image === '/rkf-group-photo.jpg' || index === 0
+                  ? 'Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda'
+                  : slide.title
+              }
+              width={1200}
+              height={900}
               loading={isHero ? 'eager' : 'lazy'}
               decoding="async"
               fetchPriority={isHero && index === currentIndex ? 'high' : 'low'}

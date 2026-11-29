@@ -9,9 +9,11 @@ export interface RouteSeoMeta {
   title: string;
   description: string;
   image: string;
+  imageWidth: number;
+  imageHeight: number;
 }
 
-const DEFAULT_IMAGE = `${SITE_BASE_URL}/assets/aistudio/New_Recording_69_2dab5d6c.jpeg`;
+const DEFAULT_IMAGE = `${SITE_BASE_URL}/rkf-group-photo.jpg`;
 
 export const ROUTE_CONFIGS: RouteSeoMeta[] = [
   {
@@ -20,7 +22,9 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'Rusizi Kids Foundation (RKF) | Nurturing Youth Talents Globally',
     description:
       'Empower and support talented children aged 5–17 in Rusizi, Rwanda across dance, film, music, fashion, and education with Rusizi Kids Foundation (RKF).',
-    image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_69_2dab5d6c.jpeg`,
+    image: `${SITE_BASE_URL}/rkf-group-photo.jpg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/about',
@@ -28,7 +32,9 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'About Rusizi Kids Foundation | Our Mission & Story',
     description:
       'Discover the mission, story, core values, child protection safeguards, and community impact of Rusizi Kids Foundation (RKF) in Rusizi District, Rwanda.',
-    image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_47_6a9ce814.jpeg`,
+    image: `${SITE_BASE_URL}/rkf-group-photo.jpg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/leadership',
@@ -38,6 +44,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Meet the dedicated leadership team, coaches, and child welfare officers guiding Rusizi Kids Foundation (RKF) in Rusizi, Rwanda.',
     image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_47_6a9ce814.jpeg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/programs',
@@ -46,6 +54,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Explore structured youth talent programs at Rusizi Kids Foundation: Traditional Rwandan Itorero Dance, Modern Dance, Film & Acting, Fashion & Modeling, Singing, and Education.',
     image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_35_583fbbcd.jpeg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/children',
@@ -54,6 +64,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Meet the inspiring young dancers, actors, musicians, and creators aged 5–17 thriving under verified guardian consent at Rusizi Kids Foundation.',
     image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_31_1a5b87d9.jpeg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/news',
@@ -62,6 +74,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Latest announcements, upcoming cultural showcases, youth workshops, and community milestones from Rusizi Kids Foundation in Rwanda.',
     image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_2_2317054a.jpeg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/donate',
@@ -69,7 +83,9 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'Support & Donate | Rusizi Kids Foundation',
     description:
       'Support children in Rusizi, Rwanda through MTN MoMo, Airtel Money, educational sponsorships, and strategic partnerships with Rusizi Kids Foundation.',
-    image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_14_17ffd186.jpeg`,
+    image: `${SITE_BASE_URL}/logo.png`,
+    imageWidth: 512,
+    imageHeight: 512,
   },
   {
     path: '/gallery',
@@ -78,6 +94,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Photos and videos of Traditional Rwandan Dance, Urban Dance, Fashion Runway, Film workshops, and community Umuganda at Rusizi Kids Foundation.',
     image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_74_dc1cfdc1.jpeg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/join',
@@ -85,7 +103,9 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'Join Rusizi Kids Foundation | Child Registration & Mentors',
     description:
       'Enroll a talented child aged 5–17 free of tuition or apply as an adult volunteer mentor (18+) with Rusizi Kids Foundation in Rwanda.',
-    image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_61_be2a8f89.jpeg`,
+    image: `${SITE_BASE_URL}/rkf-group-photo.jpg`,
+    imageWidth: 1200,
+    imageHeight: 900,
   },
   {
     path: '/contact',
@@ -93,7 +113,9 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'Contact Rusizi Kids Foundation | Rusizi, Rwanda',
     description:
       'Get in touch with Rusizi Kids Foundation in Rusizi District, Western Province, Rwanda via email, phone, WhatsApp, or interactive Google Maps.',
-    image: `${SITE_BASE_URL}/assets/aistudio/New_Recording_69_2dab5d6c.jpeg`,
+    image: `${SITE_BASE_URL}/logo.png`,
+    imageWidth: 512,
+    imageHeight: 512,
   },
   {
     path: '/privacy',
@@ -102,6 +124,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Read how Rusizi Kids Foundation protects children’s privacy, guardian consent, and personal data under Rwandan Child Protection Law N° 71/2018.',
     image: `${SITE_BASE_URL}/logo.png`,
+    imageWidth: 512,
+    imageHeight: 512,
   },
   {
     path: '/terms',
@@ -110,6 +134,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     description:
       'Official terms, safeguarding standards, and participation guidelines for Rusizi Kids Foundation (RKF).',
     image: `${SITE_BASE_URL}/logo.png`,
+    imageWidth: 512,
+    imageHeight: 512,
   },
   {
     path: '/admin',
@@ -117,6 +143,8 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     title: 'Super Admin CMS | Rusizi Kids Foundation',
     description: 'Rusizi Kids Foundation Super Admin Content Management System.',
     image: `${SITE_BASE_URL}/logo.png`,
+    imageWidth: 512,
+    imageHeight: 512,
   },
 ];
 
@@ -172,7 +200,7 @@ function upsertCanonicalLink(url: string): void {
 }
 
 const ROUTE_IMAGE_GALLERY = [
-  `${SITE_BASE_URL}/assets/aistudio/New_Recording_69_2dab5d6c.jpeg`,
+  `${SITE_BASE_URL}/rkf-group-photo.jpg`,
   `${SITE_BASE_URL}/assets/aistudio/New_Recording_35_583fbbcd.jpeg`,
   `${SITE_BASE_URL}/assets/aistudio/New_Recording_14_17ffd186.jpeg`,
   `${SITE_BASE_URL}/assets/aistudio/New_Recording_47_6a9ce814.jpeg`,
@@ -180,7 +208,11 @@ const ROUTE_IMAGE_GALLERY = [
   `${SITE_BASE_URL}/logo.png`,
 ];
 
-function upsertRouteWebPageJsonLd(route: RouteSeoMeta, canonicalUrl: string, primaryImage: string): void {
+function upsertRouteWebPageJsonLd(
+  route: RouteSeoMeta,
+  canonicalUrl: string,
+  primaryImage: string
+): void {
   if (typeof document === 'undefined') return;
   const scriptId = 'rkf-route-webpage-jsonld';
   let script = document.getElementById(scriptId) as HTMLScriptElement | null;
@@ -202,6 +234,8 @@ function upsertRouteWebPageJsonLd(route: RouteSeoMeta, canonicalUrl: string, pri
     primaryImageOfPage: {
       '@type': 'ImageObject',
       url: primaryImage,
+      width: route.imageWidth,
+      height: route.imageHeight,
     },
     image: images,
     isPartOf: {
@@ -221,10 +255,14 @@ export function applyRouteSeoMetadata(rawPathname: string): RouteSeoMeta {
 
   document.title = route.title;
   upsertMetaTag('name', 'description', route.description);
+  upsertMetaTag('name', 'thumbnail', ogImage);
   upsertMetaTag('property', 'og:title', route.title);
   upsertMetaTag('property', 'og:description', route.description);
   upsertMetaTag('property', 'og:url', canonicalUrl);
   upsertMetaTag('property', 'og:image', ogImage);
+  upsertMetaTag('property', 'og:image:width', String(route.imageWidth));
+  upsertMetaTag('property', 'og:image:height', String(route.imageHeight));
+  upsertMetaTag('name', 'twitter:card', 'summary_large_image');
   upsertMetaTag('name', 'twitter:title', route.title);
   upsertMetaTag('name', 'twitter:description', route.description);
   upsertMetaTag('name', 'twitter:image', ogImage);

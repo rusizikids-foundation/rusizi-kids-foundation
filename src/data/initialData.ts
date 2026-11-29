@@ -45,10 +45,10 @@ export const initialSettings: WebsiteSettings = {
   heroCta1Page: 'join',
   heroCta2Text: 'Support Our Children',
   heroCta2Page: 'donors',
-  heroImage: '/assets/aistudio/New_Recording_69_2dab5d6c.jpeg',
-  heroCaptionTitle: 'Youth Assembly in Rusizi',
+  heroImage: '/rkf-group-photo.jpg',
+  heroCaptionTitle: 'Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda',
   heroCaptionText:
-    'Over 60 young dancers, actors, and creators coming together for artistic training, teamwork, and cultural pride.',
+    'Over 60 young dancers, actors, and creators coming together with our dedicated leadership team for artistic training, teamwork, and cultural pride.',
 
   // Impact Statistics
   stats: [
@@ -93,7 +93,7 @@ export const initialSettings: WebsiteSettings = {
     },
   ],
   aboutCommunityContext: 'Western Province, Rusizi District, Rwanda',
-  aboutHeroImage: '/assets/aistudio/New_Recording_47_6a9ce814.jpeg',
+  aboutHeroImage: '/rkf-group-photo.jpg',
   aboutProtectionPledge:
     'Rusizi Kids Foundation strictly adheres to Rwandan child protection laws (Law N° 71/2018 relating to the protection of the child). We obtain written guardian consent before any photo publication or public artistic performance.',
 
@@ -121,12 +121,16 @@ export const initialSettings: WebsiteSettings = {
     { id: 'contact', label: 'Contact Us', visible: true },
   ],
 
-  // Post-Registration WhatsApp Confirmation
-  registrationWhatsAppUrl: 'https://chat.whatsapp.com/FysXKjXF5GG3eW5kSPy044',
+  // Post-Registration WhatsApp Confirmation (Age & Registration-Type Routing)
+  registrationWhatsAppUrl: 'https://chat.whatsapp.com/FMzmMgtxMQmGj6ziAeVhMg',
   registrationWhatsAppTitle: 'Registration Submitted Successfully!',
   registrationWhatsAppSubtitle: 'Thank you for registering your child with Rusizi Kids Foundation.',
-  registrationWhatsAppMessage: 'Stay connected with updates, schedules, and announcements by joining the official Parents WhatsApp Group.',
-  registrationWhatsAppButtonText: 'Join Parents WhatsApp Group',
+  registrationWhatsAppMessage: 'Stay connected with rehearsal schedules, updates, and announcements by joining our official Parents & Guardians WhatsApp Group.',
+  registrationWhatsAppButtonText: 'Join Parents & Guardians WhatsApp Group',
+  adultWhatsAppTitle: 'Welcome to Rusizi Kids Foundation!',
+  adultWhatsAppSubtitle: 'Your application has been received by our Rusizi Kids Foundation team.',
+  adultWhatsAppMessage: 'Connect with RKF coordinators, mentors, and fellow community members by joining our official General & Youth Community WhatsApp Group.',
+  adultWhatsAppButtonText: 'Join RKF General & Youth Community WhatsApp Group',
 
   // Donation & Payment Methods
   donationMomoUssdCode: '*182*1*1*0798465782#',
@@ -140,6 +144,16 @@ export const initialSettings: WebsiteSettings = {
 };
 
 export const initialShowcaseSlides: ShowcaseSlide[] = [
+  {
+    id: 'slide-group',
+    image: '/rkf-group-photo.jpg',
+    category: 'Youth Assembly & Leadership',
+    title: 'Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda',
+    subtitle: 'Over 60 young dancers, actors, creators, and dedicated mentors united in Rusizi',
+    caption:
+      'Rusizi Kids Foundation brings together talented children aged 5–17 and our dedicated leadership team to nurture creativity, education, and cultural pride.',
+    ageRange: 'Ages 5–17',
+  },
   {
     id: 'slide-1',
     image: '/assets/aistudio/New_Recording_35_583fbbcd.jpeg',

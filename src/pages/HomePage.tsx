@@ -267,13 +267,15 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-6">
               <div className="h-full min-h-[320px] sm:min-h-[400px] rounded-2xl overflow-hidden border border-[#D9A62E]/35 shadow-2xl bg-[#120B08]">
                 <img
-                  src={settings.aboutHeroImage || FALLBACK_MENTORSHIP_URL}
-                  alt="Mentorship Session at Rusizi Kids Foundation"
+                  src={settings.aboutHeroImage || FALLBACK_PHOTO_URL}
+                  alt="Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda"
+                  width={1200}
+                  height={900}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-cover object-center"
                   referrerPolicy="no-referrer"
-                  onError={(e) => handleImageError(e, FALLBACK_MENTORSHIP_URL)}
+                  onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL || FALLBACK_MENTORSHIP_URL)}
                 />
               </div>
             </div>

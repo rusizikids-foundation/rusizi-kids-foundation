@@ -14,6 +14,10 @@
     />
     <meta name="application-name" content="Rusizi Kids Foundation" />
     <meta name="theme-color" content="#120B08" />
+    <meta
+      name="thumbnail"
+      content="https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg"
+    />
 
     <!-- Browser Favicon & Apple Touch Icon -->
     <link rel="canonical" href="https://rusizi-kids-foundation.vercel.app/" />
@@ -21,12 +25,7 @@
     <link rel="icon" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="preload" as="image" href="/logo.png" fetchpriority="high" />
-    <link
-      rel="preload"
-      as="image"
-      href="/assets/aistudio/New_Recording_35_583fbbcd.jpeg"
-      fetchpriority="high"
-    />
+    <link rel="preload" as="image" href="/rkf-group-photo.jpg" fetchpriority="high" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -43,11 +42,13 @@
     />
     <meta
       property="og:image"
-      content="https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg"
+      content="https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg"
     />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="900" />
     <meta
-      property="og:image"
-      content="https://rusizi-kids-foundation.vercel.app/logo.png"
+      property="og:image:alt"
+      content="Rusizi Kids Foundation (RKF) Children and Leadership Team in Rusizi, Rwanda"
     />
 
     <!-- Twitter Card -->
@@ -62,7 +63,7 @@
     />
     <meta
       name="twitter:image"
-      content="https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg"
+      content="https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg"
     />
 
     <!-- Google Fonts: Playfair Display, Plus Jakarta Sans & JetBrains Mono -->
@@ -73,6 +74,32 @@
       rel="stylesheet"
     />
 
+    <!-- Schema.org WebPage Structured Data (primaryImageOfPage & Rich Search Thumbnail) -->
+    <script id="rkf-route-webpage-jsonld" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Rusizi Kids Foundation (RKF) | Nurturing Youth Talents Globally",
+        "description": "Empower and support talented children aged 5–17 in Rusizi, Rwanda across dance, film, music, fashion, and education with Rusizi Kids Foundation (RKF).",
+        "url": "https://rusizi-kids-foundation.vercel.app/",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg",
+          "width": 1200,
+          "height": 900
+        },
+        "image": [
+          "https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg",
+          "https://rusizi-kids-foundation.vercel.app/logo.png"
+        ],
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Rusizi Kids Foundation",
+          "url": "https://rusizi-kids-foundation.vercel.app/"
+        }
+      }
+    </script>
+
     <!-- Schema.org WebSite Structured Data (Google Search Site Name & Thumbnails) -->
     <script type="application/ld+json">
       {
@@ -82,7 +109,7 @@
         "alternateName": ["RKF", "Rusizi Kids Foundation (RKF)"],
         "url": "https://rusizi-kids-foundation.vercel.app/",
         "image": [
-          "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg",
+          "https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_35_583fbbcd.jpeg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_14_17ffd186.jpeg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_47_6a9ce814.jpeg",
@@ -103,7 +130,7 @@
         "description": "Rusizi Kids Foundation (RKF) develops, nurtures, supports, and promotes the creative talents of children aged 5–17 in Rusizi, Rwanda.",
         "logo": "https://rusizi-kids-foundation.vercel.app/logo.png",
         "image": [
-          "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_69_2dab5d6c.jpeg",
+          "https://rusizi-kids-foundation.vercel.app/rkf-group-photo.jpg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_35_583fbbcd.jpeg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_14_17ffd186.jpeg",
           "https://rusizi-kids-foundation.vercel.app/assets/aistudio/New_Recording_47_6a9ce814.jpeg",
