@@ -271,3 +271,91 @@ export function applyRouteSeoMetadata(rawPathname: string): RouteSeoMeta {
 
   return route;
 }
+
+export function syncStructuredDataJsonLd(payload: {
+  foundationName: string;
+  abbreviation: string;
+  slogan: string;
+  mission: string;
+  location: string;
+  officialEmail: string;
+  officialPhones: string[];
+  socialLinks: {
+    tikTok?: string;
+    youTube?: string;
+    facebook?: string;
+    linkedIn?: string;
+    instagram?: string;
+    whatsAppGroup?: string;
+  };
+  faqs?: Array<{ question: string; answer: string }>;
+  programs?: Array<{ title: string }>;
+}): void {
+  if (typeof document === 'undefined') return;
+
+  const faqScriptId = 'rkf-faq-jsonld';
+  let faqScript = document.getElementById(faqScriptId) as HTMLScriptElement | null;
+  if (!faqScript) {
+    faqScript = document.createElement('script');
+    faqScript.id = faqScriptId;
+    faqScript.type = 'application/ld+json';
+    document.head.appendChild(faqScript);
+  }
+  const faqs = Array.isArray(payload.faqs) ? payload.faqs : [];
+  faqScript.textContent = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  });
+
+  const ngoScriptId = 'rkf-ngo-jsonld';
+  let ngoScript = document.getElementById(ngoScriptId) as HTMLScriptElement | null;
+  if (!ngoScript) {
+    ngoScript = document.createElement('script');
+    ngoScript.id = ngoScriptId;
+    ngoScript.type = 'application/ld+json';
+    document.head.appendChild(ngoScript);
+  }
+  const sameAs = [
+    payload.socialLinks?.tikTok,
+    payload.socialLinks?.youTube,
+    payload.socialLinks?.facebook,
+    payload.socialLinks?.linkedIn,
+    payload.socialLinks?.instagram,
+  ].filter(Boolean);
+
+  ngoScript.textContent = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'NGO',
+    name: payload.foundationName || 'Rusizi Kids Foundation',
+    alternateName: payload.abbreviation || 'RKF',
+    url: `${SITE_BASE_URL}/`,
+    slogan: payload.slogan || 'Nurturing Youth Talents Globally — FROM RUSIZI TO THE WORLD.',
+    description:
+      payload.mission ||
+      'Rusizi Kids Foundation (RKF) is a youth empowerment organization in Rusizi, Rwanda nurturing young talents globally in Acting, Singing, Dancing, Modeling, Fashion, Traditional Dance, and Media.',
+    logo: `${SITE_BASE_URL}/logo.png`,
+    image: ROUTE_IMAGE_GALLERY,
+    knowsAbout: (payload.programs || []).map((p) => p.title),
+    areaServed: {
+      '@type': 'Place',
+      name: payload.location || 'Rusizi District, Western Province, Rwanda',
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Rusizi',
+      addressRegion: 'Western Province',
+      addressCountry: 'RW',
+    },
+    email: payload.officialEmail || 'amissabora@gmail.com',
+    telephone: payload.officialPhones?.[0] || '+250798465782',
+    sameAs,
+  });
+}

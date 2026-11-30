@@ -211,6 +211,12 @@ export interface CoreValueItem {
   desc: string;
 }
 
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 export interface NavItemConfig {
   id: PageId;
   label: string;
@@ -256,6 +262,7 @@ export interface WebsiteSettings {
   aboutCommunityContext?: string;
   aboutHeroImage: string;
   aboutProtectionPledge?: string;
+  faqs?: FaqItem[];
 
   // Contact & Office Information
   contactOfficeHours: string;

@@ -1,10 +1,15 @@
 import {
+  AdultMembership,
   Announcement,
   ChildProfile,
+  ChildRegistration,
+  ContactMessage,
   Donor,
+  DonorInquiry,
   GalleryItem,
   LeadershipMember,
   Partner,
+  PartnershipInquiry,
   Program,
   ShowcaseSlide,
   WebsiteSettings,
@@ -22,6 +27,36 @@ export interface SiteDataPayload {
   partners: Partner[];
   gallery: GalleryItem[];
   leadership: LeadershipMember[];
+}
+
+export interface IndexNowPingResult {
+  status: 'notified' | 'queued' | 'skipped' | 'error';
+  httpStatus?: number;
+  message: string;
+  pingedAt: string;
+  keyLocation: string;
+  urlsCount: number;
+}
+
+export interface LiveCmsResponse {
+  data: SiteDataPayload;
+  cloudBackend: 'supabase' | 'server-db';
+  indexNowKeyLocation: string;
+  lastIndexNow: IndexNowPingResult | null;
+}
+
+export interface AdminAuthStatusResponse {
+  needsInitialSetup: boolean;
+  authenticated: boolean;
+  email: string | null;
+}
+
+export interface AdminInquiriesBundle {
+  childRegistrations: ChildRegistration[];
+  adultMemberships: AdultMembership[];
+  contactMessages: ContactMessage[];
+  donorInquiries: DonorInquiry[];
+  partnershipInquiries: PartnershipInquiry[];
 }
 
 export const GITHUB_SYNC_CONFIG = {
@@ -43,19 +78,21 @@ function utf8ToBase64(text: string): string {
   return btoa(binary);
 }
 
-export function computeSiteDataHash(payload: Pick<
-  SiteDataPayload,
-  | 'publishedAt'
-  | 'settings'
-  | 'showcaseSlides'
-  | 'programs'
-  | 'children'
-  | 'announcements'
-  | 'donors'
-  | 'partners'
-  | 'gallery'
-  | 'leadership'
->): string {
+export function computeSiteDataHash(
+  payload: Pick<
+    SiteDataPayload,
+    | 'publishedAt'
+    | 'settings'
+    | 'showcaseSlides'
+    | 'programs'
+    | 'children'
+    | 'announcements'
+    | 'donors'
+    | 'partners'
+    | 'gallery'
+    | 'leadership'
+  >
+): string {
   const serialized = JSON.stringify({
     publishedAt: payload.publishedAt || '',
     settings: payload.settings,
@@ -101,6 +138,236 @@ export async function fetchRemoteSiteData(): Promise<SiteDataPayload | null> {
   }
 }
 
+export async function fetchLiveCmsState(): Promise<LiveCmsResponse | null> {
+  try {
+    const response = await fetch(`/api/cms?t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      },
+    });
+    if (!response.ok) return null;
+    const json = (await response.json()) as Partial<LiveCmsResponse>;
+    if (!json || !json.data || !json.data.settings) return null;
+    return {
+      data: json.data,
+      cloudBackend: json.cloudBackend || 'server-db',
+      indexNowKeyLocation: json.indexNowKeyLocation || '',
+      lastIndexNow: json.lastIndexNow || null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLiveCmsState(
+  payload: SiteDataPayload,
+  bearerToken: string
+): Promise<{
+  success: boolean;
+  message: string;
+  data?: SiteDataPayload;
+  cloudBackend?: 'supabase' | 'server-db';
+  indexNow?: IndexNowPingResult;
+}> {
+  if (!bearerToken.trim()) {
+    return { success: false, message: 'Administrator session required to save live changes.' };
+  }
+  try {
+    const response = await fetch('/api/cms', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${bearerToken.trim()}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok || !json.success) {
+      return {
+        success: false,
+        message: json.message || `Cloud CMS save failed (${response.status}).`,
+      };
+    }
+    return {
+      success: true,
+      message:
+        json.cloudBackend === 'supabase'
+          ? 'Saved to Supabase Cloud DB, dynamic /llms.txt & /sitemap.xml updated.'
+          : 'Saved to live server DB, dynamic /llms.txt & /sitemap.xml updated.',
+      data: json.data,
+      cloudBackend: json.cloudBackend,
+      indexNow: json.indexNow,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Network error saving to Cloud CMS.',
+    };
+  }
+}
+
+export async function triggerIndexNowPing(bearerToken: string): Promise<{
+  success: boolean;
+  indexNow?: IndexNowPingResult;
+  message: string;
+}> {
+  if (!bearerToken.trim()) {
+    return { success: false, message: 'Administrator session required.' };
+  }
+  try {
+    const response = await fetch('/api/indexnow', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${bearerToken.trim()}`,
+      },
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return {
+        success: false,
+        message: json.message || `IndexNow ping failed (${response.status}).`,
+      };
+    }
+    return {
+      success: Boolean(json.success),
+      indexNow: json.indexNow,
+      message: json.indexNow?.message || 'IndexNow notification processed.',
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Network error pinging IndexNow.',
+    };
+  }
+}
+
+export async function fetchAdminAuthStatus(bearerToken?: string): Promise<AdminAuthStatusResponse> {
+  try {
+    const headers: Record<string, string> = {};
+    if (bearerToken) {
+      headers.Authorization = `Bearer ${bearerToken}`;
+    }
+    const response = await fetch('/api/auth/status', { cache: 'no-store', headers });
+    if (!response.ok) {
+      return { needsInitialSetup: false, authenticated: false, email: null };
+    }
+    return (await response.json()) as AdminAuthStatusResponse;
+  } catch {
+    return { needsInitialSetup: false, authenticated: false, email: null };
+  }
+}
+
+export async function setupInitialAdminServer(
+  email: string,
+  password: string
+): Promise<{ success: boolean; message: string; email?: string; token?: string }> {
+  try {
+    const response = await fetch('/api/auth/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const json = await response.json().catch(() => ({}));
+    return {
+      success: Boolean(response.ok && json.success),
+      message: json.message || 'Initial administrator setup failed.',
+      email: json.email,
+      token: json.token,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Network error during setup.',
+    };
+  }
+}
+
+export async function loginAdminServer(
+  email: string,
+  password: string
+): Promise<{
+  success: boolean;
+  message?: string;
+  needsInitialSetup?: boolean;
+  email?: string;
+  token?: string;
+}> {
+  try {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const json = await response.json().catch(() => ({}));
+    return {
+      success: Boolean(response.ok && json.success),
+      message: json.message,
+      needsInitialSetup: Boolean(json.needsInitialSetup),
+      email: json.email,
+      token: json.token,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Unable to reach authentication server.',
+    };
+  }
+}
+
+export async function changeAdminPasswordServer(
+  currentPassword: string,
+  newPassword: string,
+  bearerToken: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const response = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${bearerToken}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const json = await response.json().catch(() => ({}));
+    return {
+      success: Boolean(response.ok && json.success),
+      message: json.message || 'Unable to change administrator password.',
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Network error updating password.',
+    };
+  }
+}
+
+export async function fetchServerInquiries(
+  bearerToken: string
+): Promise<AdminInquiriesBundle | null> {
+  if (!bearerToken.trim()) return null;
+  try {
+    const response = await fetch('/api/inquiries', {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${bearerToken.trim()}` },
+    });
+    if (!response.ok) return null;
+    const json = await response.json();
+    if (!json.success) return null;
+    return {
+      childRegistrations: Array.isArray(json.childRegistrations) ? json.childRegistrations : [],
+      adultMemberships: Array.isArray(json.adultMemberships) ? json.adultMemberships : [],
+      contactMessages: Array.isArray(json.contactMessages) ? json.contactMessages : [],
+      donorInquiries: Array.isArray(json.donorInquiries) ? json.donorInquiries : [],
+      partnershipInquiries: Array.isArray(json.partnershipInquiries)
+        ? json.partnershipInquiries
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function publishSiteDataToGitHub(
   payload: SiteDataPayload,
   token: string
@@ -122,7 +389,6 @@ export async function publishSiteDataToGitHub(
   };
 
   try {
-    // 1. Check existing file SHA so GitHub updates the file cleanly
     let existingSha: string | undefined;
     const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
 
@@ -147,7 +413,6 @@ export async function publishSiteDataToGitHub(
       };
     }
 
-    // 2. Encode updated site-data.json payload as UTF-8 Base64 and commit via Contents API
     const jsonString = JSON.stringify(payload, null, 2);
     const base64Content = utf8ToBase64(jsonString);
 

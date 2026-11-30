@@ -47,6 +47,10 @@ import {
   AlertCircle,
   User,
   X,
+  Database,
+  Globe,
+  Send,
+  HelpCircle,
 } from 'lucide-react';
 import { GITHUB_SYNC_CONFIG } from '../utils/cloudSync';
 
@@ -82,6 +86,7 @@ export const AdminDashboard: React.FC = () => {
     updateSettings,
     deleteImpactStat,
     deleteCoreValue,
+    deleteFaq,
     programs,
     addProgram,
     updateProgram,
@@ -135,6 +140,11 @@ export const AdminDashboard: React.FC = () => {
     logoutAdmin,
     addToast,
     resetAllData,
+    cloudBackend,
+    indexNowKeyLocation,
+    lastIndexNow,
+    isPingingIndexNow,
+    pingIndexNowNow,
     githubToken,
     setGithubToken,
     isPublishingLive,
@@ -204,9 +214,11 @@ export const AdminDashboard: React.FC = () => {
   const [editingSlide, setEditingSlide] = useState<ShowcaseSlide | null>(null);
   const [isAddingSlide, setIsAddingSlide] = useState(false);
 
-  // Core Values Editor
+  // Core Values & FAQ Editor
   const [newValueTitle, setNewValueTitle] = useState('');
   const [newValueDesc, setNewValueDesc] = useState('');
+  const [newFaqQuestion, setNewFaqQuestion] = useState('');
+  const [newFaqAnswer, setNewFaqAnswer] = useState('');
 
   // Filter terms
   const [childRegFilter, setChildRegFilter] = useState<string>('all');
@@ -262,14 +274,14 @@ export const AdminDashboard: React.FC = () => {
     addToast('Complete database exported successfully', 'success');
   };
 
-  const handlePasswordChange = (e: React.FormEvent) => {
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setPassFeedback(null);
     if (newPass.trim() !== confirmPass.trim()) {
       setPassFeedback({ success: false, message: 'New passwords do not match.' });
       return;
     }
-    const res = changeAdminPassword(currentPass, newPass);
+    const res = await changeAdminPassword(currentPass, newPass);
     setPassFeedback(res);
     if (res.success) {
       setCurrentPass('');
@@ -367,12 +379,7 @@ export const AdminDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (tokenInput.trim()) {
-                  handlePublishLive();
-                } else {
-                  setActiveTab('branding_security');
-                  addToast('Enter your optional GitHub Sync Token in Website Settings to publish live.', 'info');
-                }
+                void handlePublishLive();
               }}
               disabled={isPublishingLive}
               className="px-3.5 py-1.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:brightness-110 text-[#120B08] text-xs font-extrabold uppercase tracking-wider rounded-lg transition-all shadow-md flex items-center gap-1.5 disabled:opacity-60"
@@ -386,10 +393,8 @@ export const AdminDashboard: React.FC = () => {
                 {isPublishingLive
                   ? 'Syncing Live...'
                   : hasUnpublishedChanges
-                  ? tokenInput.trim()
-                    ? 'Auto-Syncing Live...'
-                    : 'Publish Live (Unsaved)'
-                  : 'Publish Live to All Devices'}
+                  ? 'Syncing Cloud & AI...'
+                  : 'Sync Live & Ping IndexNow'}
               </span>
             </button>
             <button
@@ -635,51 +640,128 @@ export const AdminDashboard: React.FC = () => {
             {/* 1B. WEBSITE SETTINGS, GLOBAL CLOUD SYNC, LOGO & SECURITY TAB */}
             {activeTab === 'branding_security' && (
               <div className="space-y-6">
-                {/* Direct GitHub Cloud Sync & Global Publishing */}
+                {/* Real-Time Cloud DB, Dynamic AI (/llms.txt, /sitemap.xml, JSON-LD) & IndexNow Sync */}
                 <div className={`${CARD_CLASS} space-y-5 border-2 border-[#D9A62E]/50`}>
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D9A62E]/25 pb-4">
-                    <div className="space-y-1 max-w-2xl">
+                    <div className="space-y-1.5 max-w-2xl">
                       <div className="flex flex-wrap items-center gap-2">
-                        <CloudUpload className="w-4 h-4 text-[#F2C14E]" />
+                        <Database className="w-4 h-4 text-[#F2C14E]" />
                         <h3 className="text-base font-bold text-[#F9F5F0]">
-                          Global Cloud Sync — Automatic Live Publishing
+                          Real-Time Cloud Database &amp; Dynamic AI / Search Sync
                         </h3>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/40">
+                          {cloudBackend === 'supabase'
+                            ? 'Supabase Cloud DB Active'
+                            : 'Live Server DB + SSE Active'}
+                        </span>
                       </div>
                       <p className="text-xs text-[#D6C7B8] leading-relaxed">
-                        Every phone and computer worldwide automatically fetches{' '}
-                        <code className="font-mono text-[#F2C14E] bg-[#120B08] px-1.5 py-0.5 rounded">
-                          /{GITHUB_SYNC_CONFIG.path}
-                        </code>{' '}
-                        on load. Once your GitHub Sync Token is saved below, every Save, Add, Update, or Delete action across the CMS automatically batches and commits live to{' '}
-                        <span className="font-mono text-[#F9F5F0]">
-                          {GITHUB_SYNC_CONFIG.owner}/{GITHUB_SYNC_CONFIG.repo}
-                        </span>{' '}
-                        within 2 seconds so all devices worldwide update automatically.
-                      </p>
-                      <p className="text-[11px] font-semibold text-[#F2C14E]">
-                        {tokenInput.trim()
-                          ? isPublishingLive
-                            ? '● Syncing latest changes to GitHub now...'
-                            : '● Auto-Sync Active: Edits publish automatically in the background (2s debounce).'
-                          : '○ Auto-Sync Inactive: Enter your GitHub Sync Token below to enable automatic publishing.'}
+                        Every Save, Add, Update, or Delete action persists immediately to the Cloud Database, pushes live updates to all connected visitors via SSE, regenerates dynamic{' '}
+                        <code className="font-mono text-[#F2C14E] bg-[#120B08] px-1.5 py-0.5 rounded">/llms.txt</code>,{' '}
+                        <code className="font-mono text-[#F2C14E] bg-[#120B08] px-1.5 py-0.5 rounded">/sitemap.xml</code>, and JSON-LD schemas, and triggers an automatic{' '}
+                        <span className="font-semibold text-[#F9F5F0]">IndexNow</span> search engine ping.
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handlePublishLive}
-                      disabled={isPublishingLive}
-                      className={`${GOLD_BTN_CLASS} py-2.5 px-5 shrink-0 disabled:opacity-60`}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void pingIndexNowNow();
+                        }}
+                        disabled={isPingingIndexNow}
+                        className="px-3.5 py-2.5 rounded-lg bg-[#281912] hover:bg-[#362218] text-[#F2C14E] border border-[#D9A62E]/45 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60 transition-colors"
+                      >
+                        {isPingingIndexNow ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isPingingIndexNow ? 'Pinging...' : 'Ping IndexNow Now'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handlePublishLive();
+                        }}
+                        disabled={isPublishingLive}
+                        className={`${GOLD_BTN_CLASS} py-2.5 px-5 disabled:opacity-60`}
+                      >
+                        {isPublishingLive ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CloudUpload className="w-4 h-4" />
+                        )}
+                        <span>
+                          {isPublishingLive ? 'Syncing Live...' : 'Sync Cloud DB & AI Now'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dynamic Crawler & IndexNow Live Status Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <a
+                      href="/llms.txt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${INNER_CARD_CLASS} hover:border-[#D9A62E] transition-colors flex items-start justify-between gap-2`}
                     >
-                      {isPublishingLive ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <CloudUpload className="w-4 h-4" />
-                      )}
-                      <span>
-                        {isPublishingLive ? 'Publishing Live...' : 'Publish Live to All Devices'}
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                          Dynamic AI Endpoint
+                        </span>
+                        <span className="text-xs font-mono font-bold text-[#F9F5F0] block mt-0.5">
+                          /llms.txt
+                        </span>
+                        <span className="text-[11px] text-[#A89585] block mt-0.5">
+                          Live stats, programs, leadership &amp; FAQs
+                        </span>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 text-[#D9A62E] shrink-0 mt-0.5" />
+                    </a>
+
+                    <a
+                      href="/sitemap.xml"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${INNER_CARD_CLASS} hover:border-[#D9A62E] transition-colors flex items-start justify-between gap-2`}
+                    >
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                          Dynamic Sitemap
+                        </span>
+                        <span className="text-xs font-mono font-bold text-[#F9F5F0] block mt-0.5">
+                          /sitemap.xml
+                        </span>
+                        <span className="text-[11px] text-[#A89585] block mt-0.5">
+                          Auto-updated lastmod &amp; live media URLs
+                        </span>
+                      </div>
+                      <Globe className="w-3.5 h-3.5 text-[#D9A62E] shrink-0 mt-0.5" />
+                    </a>
+
+                    <div className={INNER_CARD_CLASS}>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                        IndexNow Auto-Notification
                       </span>
-                    </button>
+                      <span className="text-xs font-semibold text-[#F9F5F0] block mt-0.5 truncate">
+                        {lastIndexNow
+                          ? lastIndexNow.message
+                          : 'Triggers automatically on every CMS save'}
+                      </span>
+                      {indexNowKeyLocation && (
+                        <a
+                          href={indexNowKeyLocation}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-mono text-[#A89585] hover:text-[#F2C14E] truncate block mt-1"
+                        >
+                          Key: {indexNowKeyLocation}
+                        </a>
+                      )}
+                    </div>
                   </div>
 
                   {publishResult && (
@@ -712,10 +794,10 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pt-2 border-t border-[#D9A62E]/20">
                     <div className="md:col-span-8 space-y-1.5">
                       <label className={LABEL_CLASS}>
-                        GitHub Sync Token (Optional · Stored Securely in This Browser Only)
+                        Optional GitHub Repository Sync Token (Backup Commit to /{GITHUB_SYNC_CONFIG.path})
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -725,7 +807,7 @@ export const AdminDashboard: React.FC = () => {
                             setTokenInput(e.target.value);
                             setGithubToken(e.target.value);
                           }}
-                          placeholder="github_pat_... or ghp_... (Contents: Read and write)"
+                          placeholder="github_pat_... or ghp_... (Optional GitHub backup)"
                           className={`${INPUT_CLASS} font-mono`}
                           autoComplete="off"
                         />
@@ -738,8 +820,7 @@ export const AdminDashboard: React.FC = () => {
                         </button>
                       </div>
                       <p className="text-[11px] text-[#A89585]">
-                        Need a token? GitHub → Settings → Developer settings → Fine-grained tokens → Select{' '}
-                        <span className="text-[#D6C7B8] font-mono">rusizi-kids-foundation</span> → Repository permissions: Contents (Read and write).
+                        Real-time Cloud DB sync works without a GitHub token. Add one only if you also want static snapshots committed to GitHub.
                       </p>
                     </div>
 
@@ -1700,6 +1781,120 @@ export const AdminDashboard: React.FC = () => {
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Value</span>
                     </button>
+                  </div>
+                </div>
+
+                {/* Factual FAQs & AI Knowledge Q&A Editor */}
+                <div className="border-t border-[#D9A62E]/25 pt-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <HelpCircle className="w-4 h-4 text-[#F2C14E]" />
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+                          Factual FAQs &amp; AI Knowledge Q&amp;A ({settingsForm.faqs?.length || 0})
+                        </h4>
+                        <p className="text-[11px] text-[#A89585]">
+                          Synced live to the public FAQ section, FAQPage JSON-LD schema, and /llms.txt for AI assistants.
+                        </p>
+                      </div>
+                    </div>
+                    <button type="button" onClick={handleSaveSettings} className={GOLD_BTN_CLASS}>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Save FAQs Live</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {(settingsForm.faqs || []).map((faq, idx) => (
+                      <div key={faq.id || idx} className={`${INNER_CARD_CLASS} space-y-2 relative`}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requestDelete(faq.question || 'FAQ', () => deleteFaq(faq.id))
+                          }
+                          className="absolute top-2.5 right-2.5 text-[#A89585] hover:text-red-400"
+                          title="Delete FAQ"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="pr-6">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#F2C14E] mb-1">
+                            Question {idx + 1}
+                          </label>
+                          <input
+                            type="text"
+                            value={faq.question}
+                            onChange={(e) => {
+                              const updated = [...(settingsForm.faqs || [])];
+                              updated[idx] = { ...updated[idx], question: e.target.value };
+                              setSettingsForm({ ...settingsForm, faqs: updated });
+                            }}
+                            className="w-full px-2.5 py-1.5 text-xs font-bold border border-[#D9A62E]/30 rounded bg-[#120B08] text-[#F9F5F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A89585] mb-1">
+                            Direct Factual Answer
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={faq.answer}
+                            onChange={(e) => {
+                              const updated = [...(settingsForm.faqs || [])];
+                              updated[idx] = { ...updated[idx], answer: e.target.value };
+                              setSettingsForm({ ...settingsForm, faqs: updated });
+                            }}
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#D9A62E]/30 rounded bg-[#120B08] text-[#D6C7B8] leading-relaxed"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add New FAQ */}
+                  <div className={`${INNER_CARD_CLASS} space-y-2.5 border-dashed border-[#D9A62E]/40`}>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                      Add New FAQ Entry
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Question (e.g., How does Rusizi Kids Foundation verify guardian consent?)"
+                      value={newFaqQuestion}
+                      onChange={(e) => setNewFaqQuestion(e.target.value)}
+                      className={INPUT_CLASS}
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="Direct, factual answer..."
+                      value={newFaqAnswer}
+                      onChange={(e) => setNewFaqAnswer(e.target.value)}
+                      className={INPUT_CLASS}
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newFaqQuestion.trim() || !newFaqAnswer.trim()) return;
+                          const nextFaq = {
+                            id: `faq-${Date.now()}`,
+                            question: newFaqQuestion.trim(),
+                            answer: newFaqAnswer.trim(),
+                          };
+                          const updatedSettings: WebsiteSettings = {
+                            ...settingsForm,
+                            faqs: [...(settingsForm.faqs || []), nextFaq],
+                          };
+                          setSettingsForm(updatedSettings);
+                          updateSettings(updatedSettings);
+                          setNewFaqQuestion('');
+                          setNewFaqAnswer('');
+                        }}
+                        className={GOLD_BTN_CLASS}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add &amp; Save FAQ</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

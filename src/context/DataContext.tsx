@@ -28,11 +28,20 @@ import {
   initialShowcaseSlides,
 } from '../data/initialData';
 import {
+  changeAdminPasswordServer,
   computeSiteDataHash,
+  fetchAdminAuthStatus,
+  fetchLiveCmsState,
   fetchRemoteSiteData,
+  fetchServerInquiries,
   GITHUB_TOKEN_STORAGE_KEY,
+  IndexNowPingResult,
+  loginAdminServer,
   publishSiteDataToGitHub,
+  saveLiveCmsState,
+  setupInitialAdminServer,
   SiteDataPayload,
+  triggerIndexNowPing,
 } from '../utils/cloudSync';
 import {
   FALLBACK_LOGO_URL,
@@ -44,6 +53,7 @@ import {
   applyRouteSeoMetadata,
   getPathForPage,
   resolveRoute,
+  syncStructuredDataJsonLd,
 } from '../utils/routing';
 
 interface Toast {
@@ -59,11 +69,12 @@ interface DataContextType {
   navigateToPath: (path: string) => void;
   selectedProgramId: string | null;
   setSelectedProgramId: (id: string | null) => void;
-  
+
   settings: WebsiteSettings;
   updateSettings: (settings: WebsiteSettings) => void;
   deleteImpactStat: (id: string) => void;
   deleteCoreValue: (id: string) => void;
+  deleteFaq: (id: string) => void;
 
   programs: Program[];
   addProgram: (program: Omit<Program, 'id'>) => void;
@@ -101,12 +112,16 @@ interface DataContextType {
   deleteLeadership: (id: string) => void;
 
   childRegistrations: ChildRegistration[];
-  submitChildRegistration: (reg: Omit<ChildRegistration, 'id' | 'dateSubmitted' | 'status'>) => boolean;
+  submitChildRegistration: (
+    reg: Omit<ChildRegistration, 'id' | 'dateSubmitted' | 'status'>
+  ) => boolean;
   updateChildRegStatus: (id: string, status: ChildRegistration['status']) => void;
   deleteChildReg: (id: string) => void;
 
   adultMemberships: AdultMembership[];
-  submitAdultMembership: (mem: Omit<AdultMembership, 'id' | 'dateSubmitted' | 'status'>) => boolean;
+  submitAdultMembership: (
+    mem: Omit<AdultMembership, 'id' | 'dateSubmitted' | 'status'>
+  ) => boolean;
   updateAdultMemStatus: (id: string, status: AdultMembership['status']) => void;
   deleteAdultMem: (id: string) => void;
 
@@ -121,17 +136,17 @@ interface DataContextType {
   deleteDonorInquiry: (id: string) => void;
 
   partnershipInquiries: PartnershipInquiry[];
-  submitPartnershipInquiry: (inq: Omit<PartnershipInquiry, 'id' | 'dateSubmitted' | 'status'>) => boolean;
+  submitPartnershipInquiry: (
+    inq: Omit<PartnershipInquiry, 'id' | 'dateSubmitted' | 'status'>
+  ) => boolean;
   updatePartnershipInquiryStatus: (id: string, status: PartnershipInquiry['status']) => void;
   deletePartnershipInquiry: (id: string) => void;
 
-  // Showcase Slides (Full CMS Management)
   showcaseSlides: ShowcaseSlide[];
   addShowcaseSlide: (slide: Omit<ShowcaseSlide, 'id'>) => void;
   updateShowcaseSlide: (id: string, slide: Partial<ShowcaseSlide>) => void;
   deleteShowcaseSlide: (id: string) => void;
 
-  // Live Edit Mode & CMS Navigation
   isEditModeActive: boolean;
   setIsEditModeActive: (active: boolean) => void;
   toggleEditMode: () => void;
@@ -141,8 +156,23 @@ interface DataContextType {
 
   isAdminAuthenticated: boolean;
   adminEmail: string | null;
-  loginAdmin: (email: string, pass: string) => { success: boolean; message?: string };
-  changeAdminPassword: (currentPass: string, newPass: string) => { success: boolean; message: string };
+  checkAuthStatus: () => Promise<{
+    needsInitialSetup: boolean;
+    authenticated: boolean;
+    email: string | null;
+  }>;
+  setupInitialAdmin: (
+    email: string,
+    pass: string
+  ) => Promise<{ success: boolean; message: string }>;
+  loginAdmin: (
+    email: string,
+    pass: string
+  ) => Promise<{ success: boolean; message?: string; needsInitialSetup?: boolean }>;
+  changeAdminPassword: (
+    currentPass: string,
+    newPass: string
+  ) => Promise<{ success: boolean; message: string }>;
   logoutAdmin: () => void;
 
   toasts: Toast[];
@@ -150,7 +180,16 @@ interface DataContextType {
   removeToast: (id: string) => void;
   resetAllData: () => void;
 
-  // Global Cloud Sync (GitHub + public/site-data.json)
+  // Real-Time Cloud DB, Dynamic AI Sync & IndexNow + Optional GitHub Backup
+  cloudBackend: 'supabase' | 'server-db';
+  indexNowKeyLocation: string;
+  lastIndexNow: IndexNowPingResult | null;
+  isPingingIndexNow: boolean;
+  pingIndexNowNow: () => Promise<{
+    success: boolean;
+    message: string;
+    indexNow?: IndexNowPingResult;
+  }>;
   githubToken: string;
   setGithubToken: (token: string) => void;
   isPublishingLive: boolean;
@@ -180,8 +219,6 @@ const STORAGE_KEYS = {
   CONTACT_MSGS: 'rkf_contact_msgs_v1',
   DONOR_INQS: 'rkf_donor_inqs_v1',
   PARTNER_INQS: 'rkf_partner_inqs_v1',
-  ADMIN_AUTH: 'rkf_admin_auth_v1',
-  ADMIN_PASS: 'rkf_admin_pass_v1',
   SHOWCASE_SLIDES: 'rkf_slides_v1',
   LAST_SYNCED_AT: 'rkf_last_synced_at_v1',
   LAST_LOCAL_PUBLISH_AT: 'rkf_last_local_publish_at_v1',
@@ -189,23 +226,24 @@ const STORAGE_KEYS = {
   HAS_UNPUBLISHED: 'rkf_has_unpublished_v1',
 };
 
+function mergeById<T extends { id: string }>(primary: T[], secondary: T[]): T[] {
+  const seen = new Set(primary.map((item) => item.id));
+  return [...primary, ...secondary.filter((item) => !seen.has(item.id))];
+}
+
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialRoute =
     typeof window !== 'undefined' ? resolveRoute(window.location.pathname) : resolveRoute('/');
-  const [activePage, setActivePageRaw] = useState<PageId>(() => {
-    if (initialRoute.page === 'admin') {
-      try {
-        const storedAuth = localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
-        if (storedAuth && JSON.parse(storedAuth) === true) {
-          return 'admin';
-        }
-      } catch {
-        // fallback to home when unauthenticated
-      }
-      return 'home';
-    }
-    return initialRoute.page;
-  });
+
+  // Admin auth token stays strictly in React memory (never localStorage/sessionStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const adminTokenRef = useRef<string | null>(null);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const isAdminAuthenticated = Boolean(adminToken);
+
+  const [activePage, setActivePageRaw] = useState<PageId>(() =>
+    initialRoute.page === 'admin' ? 'home' : initialRoute.page
+  );
   const [activeSection, setActiveSection] = useState<string | null>(
     initialRoute.sectionId || null
   );
@@ -244,25 +282,23 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // Purge legacy client-stored credential flags if present
+    try {
+      localStorage.removeItem('rkf_admin_auth_v1');
+      localStorage.removeItem('rkf_admin_pass_v1');
+    } catch {
+      // ignore
+    }
+
     applyRouteSeoMetadata(window.location.pathname);
 
     const handlePopState = () => {
       const resolved = resolveRoute(window.location.pathname);
-      if (resolved.page === 'admin') {
-        try {
-          const storedAuth = localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
-          if (!(storedAuth && JSON.parse(storedAuth) === true)) {
-            setActivePageRaw('home');
-            setActiveSection(null);
-            applyRouteSeoMetadata('/');
-            return;
-          }
-        } catch {
-          setActivePageRaw('home');
-          setActiveSection(null);
-          applyRouteSeoMetadata('/');
-          return;
-        }
+      if (resolved.page === 'admin' && !adminTokenRef.current) {
+        setActivePageRaw('home');
+        setActiveSection(null);
+        applyRouteSeoMetadata('/');
+        return;
       }
       setActivePageRaw(resolved.page);
       setActiveSection(resolved.sectionId || null);
@@ -273,7 +309,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Safe localStorage helper: returns fallback ONLY if key does not exist or fails to parse
   const loadStored = <T,>(key: string, fallback: T): T => {
     try {
       const saved = localStorage.getItem(key);
@@ -306,7 +341,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       merged.aboutHeroImage,
       initialSettings.aboutHeroImage || FALLBACK_MENTORSHIP_URL
     );
-    // Preserve intentional empty arrays ([]) if Admin deleted all items; only fall back if undefined/non-array
     if (!Array.isArray(merged.stats)) {
       merged.stats = initialSettings.stats;
     }
@@ -318,6 +352,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if (!Array.isArray(merged.officialPhones)) {
       merged.officialPhones = initialSettings.officialPhones;
+    }
+    if (!Array.isArray(merged.faqs)) {
+      merged.faqs = initialSettings.faqs;
     }
     return merged;
   };
@@ -482,10 +519,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [showcaseSlides, setShowcaseSlides] = useState<ShowcaseSlide[]>(() => {
     const loaded = loadStored<ShowcaseSlide[]>(STORAGE_KEYS.SHOWCASE_SLIDES, initialShowcaseSlides);
-    if (!Array.isArray(loaded)) {
-      return initialShowcaseSlides;
-    }
-    return normalizeSlides(loaded);
+    return Array.isArray(loaded) ? normalizeSlides(loaded) : initialShowcaseSlides;
   });
 
   const [isEditModeActive, setIsEditModeActive] = useState<boolean>(false);
@@ -505,6 +539,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAdminTargetTab(tab);
     setActivePage('admin');
   };
+
   const [programs, setPrograms] = useState<Program[]>(() => {
     const loaded = loadStored<Program[]>(STORAGE_KEYS.PROGRAMS, initialPrograms);
     return Array.isArray(loaded) ? normalizePrograms(loaded) : initialPrograms;
@@ -574,7 +609,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: 'clarisse.u@gmail.com',
         phone: '+250 783 654 321',
         membershipCategory: 'Volunteer Mentor',
-        motivation: 'Passionate about mentoring young girls in traditional arts and secondary school tuition.',
+        motivation:
+          'Passionate about mentoring young girls in traditional arts and secondary school tuition.',
         dateSubmitted: '2026-03-05',
         status: 'approved',
       },
@@ -589,7 +625,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: 'emmanuel@faithchurch.rw',
         phone: '+250 788 445 566',
         subject: 'Youth Arts Collaboration in Rusizi',
-        message: 'We appreciate the noble work of Rusizi Kids Foundation. We would like to host a joint cultural celebration.',
+        message:
+          'We appreciate the noble work of Rusizi Kids Foundation. We would like to host a joint cultural celebration.',
         dateSubmitted: '2026-03-08',
         read: false,
       },
@@ -603,15 +640,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadStored(STORAGE_KEYS.PARTNER_INQS, [])
   );
 
-  // Admin authentication state
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() =>
-    loadStored(STORAGE_KEYS.ADMIN_AUTH, false)
-  );
-  const [adminEmail, setAdminEmail] = useState<string | null>(() =>
-    isAdminAuthenticated ? 'amissabora@gmail.com' : null
-  );
+  // Cloud DB, IndexNow & GitHub Sync states
+  const [cloudBackend, setCloudBackend] = useState<'supabase' | 'server-db'>('server-db');
+  const [indexNowKeyLocation, setIndexNowKeyLocation] = useState<string>('');
+  const [lastIndexNow, setLastIndexNow] = useState<IndexNowPingResult | null>(null);
+  const [isPingingIndexNow, setIsPingingIndexNow] = useState<boolean>(false);
 
-  // GitHub Cloud Sync states
   const [githubToken, setGithubTokenState] = useState<string>(() => {
     try {
       return localStorage.getItem(GITHUB_TOKEN_STORAGE_KEY) || '';
@@ -673,6 +707,97 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  // Keep client-side FAQPage + NGO JSON-LD synchronized dynamically with live CMS settings & programs
+  useEffect(() => {
+    syncStructuredDataJsonLd({
+      foundationName: settings.foundationName,
+      abbreviation: settings.abbreviation,
+      slogan: settings.slogan,
+      mission: settings.mission,
+      location: settings.location,
+      officialEmail: settings.officialEmail,
+      officialPhones: settings.officialPhones,
+      socialLinks: settings.socialLinks,
+      faqs: settings.faqs,
+      programs,
+    });
+  }, [settings, programs]);
+
+  const applyServerSnapshot = (remote: SiteDataPayload) => {
+    const nextSettings = normalizeSettings(remote.settings);
+    const nextSlides = Array.isArray(remote.showcaseSlides)
+      ? normalizeSlides(remote.showcaseSlides)
+      : initialShowcaseSlides;
+    const nextPrograms = Array.isArray(remote.programs)
+      ? normalizePrograms(remote.programs)
+      : initialPrograms;
+    const nextChildren = Array.isArray(remote.children)
+      ? normalizeChildren(remote.children)
+      : initialChildren;
+    const nextAnnouncements = Array.isArray(remote.announcements)
+      ? normalizeAnnouncements(remote.announcements)
+      : initialAnnouncements;
+    const nextDonors = Array.isArray(remote.donors)
+      ? normalizeDonors(remote.donors)
+      : initialDonors;
+    const nextPartners = Array.isArray(remote.partners)
+      ? normalizePartners(remote.partners)
+      : initialPartners;
+    const nextGallery = Array.isArray(remote.gallery)
+      ? normalizeGallery(remote.gallery)
+      : initialGallery;
+    const nextLeadership = Array.isArray(remote.leadership)
+      ? normalizeLeadership(remote.leadership)
+      : initialLeadership;
+
+    const serverHash = computeSiteDataHash(remote);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(nextSettings));
+      localStorage.setItem(STORAGE_KEYS.SHOWCASE_SLIDES, JSON.stringify(nextSlides));
+      localStorage.setItem(STORAGE_KEYS.PROGRAMS, JSON.stringify(nextPrograms));
+      localStorage.setItem(STORAGE_KEYS.CHILDREN, JSON.stringify(nextChildren));
+      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(nextAnnouncements));
+      localStorage.setItem(STORAGE_KEYS.DONORS, JSON.stringify(nextDonors));
+      localStorage.setItem(STORAGE_KEYS.PARTNERS, JSON.stringify(nextPartners));
+      localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(nextGallery));
+      localStorage.setItem(STORAGE_KEYS.LEADERSHIP, JSON.stringify(nextLeadership));
+      localStorage.setItem(STORAGE_KEYS.LAST_SERVER_HASH, serverHash);
+      localStorage.setItem(STORAGE_KEYS.HAS_UNPUBLISHED, JSON.stringify(false));
+      if (remote.publishedAt) {
+        localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_AT, remote.publishedAt);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+
+    latestDataRef.current = {
+      ...latestDataRef.current,
+      settings: nextSettings,
+      showcaseSlides: nextSlides,
+      programs: nextPrograms,
+      childrenList: nextChildren,
+      announcements: nextAnnouncements,
+      donors: nextDonors,
+      partners: nextPartners,
+      gallery: nextGallery,
+      leadership: nextLeadership,
+    };
+
+    setSettings(nextSettings);
+    setShowcaseSlides(nextSlides);
+    setPrograms(nextPrograms);
+    setChildrenList(nextChildren);
+    setAnnouncements(nextAnnouncements);
+    setDonors(nextDonors);
+    setPartners(nextPartners);
+    setGallery(nextGallery);
+    setLeadership(nextLeadership);
+    if (remote.publishedAt) {
+      setLastPublishedAt(remote.publishedAt);
+    }
+    setHasUnpublishedChanges(false);
+  };
+
   const executeCloudPublish = async (
     tokenOverride?: string,
     isAuto: boolean = false,
@@ -683,10 +808,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       autoSyncTimerRef.current = null;
     }
 
-    const activeToken = (tokenOverride ?? latestDataRef.current.githubToken).trim();
-    if (!activeToken) {
+    const activeAdminToken = adminTokenRef.current?.trim() || '';
+    const activeGithubToken = (tokenOverride ?? latestDataRef.current.githubToken).trim();
+
+    if (!activeAdminToken && !activeGithubToken) {
       const msg =
-        'Enter your GitHub Sync Token inside Website Settings (Logo, Sync & Security) first.';
+        'Sign in as Administrator (or add an optional GitHub Sync Token) to sync changes live.';
       if (!isAuto) {
         addToast(msg, 'error');
       }
@@ -715,10 +842,40 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       setIsPublishingLive(true);
-      const res = await publishSiteDataToGitHub(payload, activeToken);
+
+      let serverSuccess = false;
+      let serverMessage = '';
+      if (activeAdminToken) {
+        const cloudRes = await saveLiveCmsState(payload, activeAdminToken);
+        serverSuccess = cloudRes.success;
+        serverMessage = cloudRes.message;
+        if (cloudRes.cloudBackend) {
+          setCloudBackend(cloudRes.cloudBackend);
+        }
+        if (cloudRes.indexNow) {
+          setLastIndexNow(cloudRes.indexNow);
+        }
+        if (cloudRes.data?.publishedAt) {
+          payload.publishedAt = cloudRes.data.publishedAt;
+        }
+      }
+
+      let githubRes: { success: boolean; message: string; commitUrl?: string } | null = null;
+      if (activeGithubToken) {
+        githubRes = await publishSiteDataToGitHub(payload, activeGithubToken);
+      }
+
       setIsPublishingLive(false);
 
-      if (res.success) {
+      const overallSuccess = serverSuccess || Boolean(githubRes?.success);
+      const finalMessage =
+        githubRes?.success && serverSuccess
+          ? `${serverMessage} Also pushed to GitHub.`
+          : serverSuccess
+          ? serverMessage
+          : githubRes?.message || serverMessage || 'Sync failed.';
+
+      if (overallSuccess) {
         setLastPublishedAt(payload.publishedAt);
         try {
           localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_AT, payload.publishedAt);
@@ -737,26 +894,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           if (!suppressSuccessToast) {
             addToast(
-              isAuto ? 'Auto-Synced Live to All Devices' : res.message,
+              isAuto
+                ? 'Synced live to Cloud DB, /llms.txt, /sitemap.xml & IndexNow'
+                : finalMessage,
               'success'
             );
           }
         } else {
-          // Newer edits occurred during commit; batch them cleanly after 2 seconds
-          if (latestDataRef.current.githubToken.trim()) {
-            autoSyncTimerRef.current = setTimeout(() => {
-              void executeCloudPublish(undefined, true, false);
-            }, 2000);
-          }
+          autoSyncTimerRef.current = setTimeout(() => {
+            void executeCloudPublish(undefined, true, false);
+          }, 500);
         }
       } else {
-        addToast(
-          isAuto ? `Auto-Sync paused: ${res.message}` : res.message,
-          'error'
-        );
+        addToast(isAuto ? `Sync warning: ${finalMessage}` : finalMessage, 'error');
       }
 
-      return res;
+      return {
+        success: overallSuccess,
+        message: finalMessage,
+        commitUrl: githubRes?.commitUrl,
+      };
     };
 
     const promise = run().finally(() => {
@@ -782,7 +939,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const markLocalChangesPending = (immediate: boolean = false, suppressSuccessToast: boolean = false) => {
+  const markLocalChangesPending = (
+    immediate: boolean = false,
+    suppressSuccessToast: boolean = false
+  ) => {
     pendingRevisionRef.current += 1;
     setHasUnpublishedChanges(true);
     try {
@@ -791,7 +951,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     }
 
-    if (latestDataRef.current.githubToken.trim()) {
+    if (adminTokenRef.current?.trim() || latestDataRef.current.githubToken.trim()) {
       if (autoSyncTimerRef.current) {
         clearTimeout(autoSyncTimerRef.current);
         autoSyncTimerRef.current = null;
@@ -801,21 +961,36 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         autoSyncTimerRef.current = setTimeout(() => {
           void executeCloudPublish(undefined, true, suppressSuccessToast);
-        }, 2000);
+        }, 450);
       }
     }
   };
 
-  // Always fetch /site-data.json?t=Date.now() on every page load & mobile bfcache restore,
-  // overwriting any stale localStorage cache whenever the server data has changed.
+  // Real-time fetch from /api/cms + EventSource (/api/cms/stream) + fallback /site-data.json
   useEffect(() => {
     let active = true;
+    let eventSource: EventSource | null = null;
 
     const syncFromServer = async () => {
-      const remote = await fetchRemoteSiteData();
+      const liveState = await fetchLiveCmsState();
+      if (!active) return;
+
+      let remote: SiteDataPayload | null = null;
+      if (liveState) {
+        setCloudBackend(liveState.cloudBackend);
+        if (liveState.indexNowKeyLocation) {
+          setIndexNowKeyLocation(liveState.indexNowKeyLocation);
+        }
+        if (liveState.lastIndexNow) {
+          setLastIndexNow(liveState.lastIndexNow);
+        }
+        remote = liveState.data;
+      } else {
+        remote = await fetchRemoteSiteData();
+      }
+
       if (!active || !remote) return;
 
-      // Guard against Vercel/CDN serving a stale pre-deploy site-data.json right after an Admin commit
       const lastLocalPublishAt = (() => {
         try {
           return localStorage.getItem(STORAGE_KEYS.LAST_LOCAL_PUBLISH_AT);
@@ -841,113 +1016,32 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })();
       const localHasEdits = loadStored<boolean>(STORAGE_KEYS.HAS_UNPUBLISHED, false);
 
-      // Never replace intentionally emptied arrays ([]) with default placeholders
-      const nextSettings = normalizeSettings(remote.settings);
-      const nextSlides = Array.isArray(remote.showcaseSlides)
-        ? normalizeSlides(remote.showcaseSlides)
-        : initialShowcaseSlides;
-      const nextPrograms = Array.isArray(remote.programs)
-        ? normalizePrograms(remote.programs)
-        : initialPrograms;
-      const nextChildren = Array.isArray(remote.children)
-        ? normalizeChildren(remote.children)
-        : initialChildren;
-      const nextAnnouncements = Array.isArray(remote.announcements)
-        ? normalizeAnnouncements(remote.announcements)
-        : initialAnnouncements;
-      const nextDonors = Array.isArray(remote.donors)
-        ? normalizeDonors(remote.donors)
-        : initialDonors;
-      const nextPartners = Array.isArray(remote.partners)
-        ? normalizePartners(remote.partners)
-        : initialPartners;
-      const nextGallery = Array.isArray(remote.gallery)
-        ? normalizeGallery(remote.gallery)
-        : initialGallery;
-      const nextLeadership = Array.isArray(remote.leadership)
-        ? normalizeLeadership(remote.leadership)
-        : initialLeadership;
-
-      const serverChanged = storedServerHash !== serverHash;
-      const currentCachedHash = computeSiteDataHash({
-        publishedAt: (() => {
-          try {
-            return localStorage.getItem(STORAGE_KEYS.LAST_SYNCED_AT) || '';
-          } catch {
-            return '';
-          }
-        })(),
-        settings: loadStored<WebsiteSettings>(STORAGE_KEYS.SETTINGS, initialSettings),
-        showcaseSlides: loadStored<ShowcaseSlide[]>(
-          STORAGE_KEYS.SHOWCASE_SLIDES,
-          initialShowcaseSlides
-        ),
-        programs: loadStored<Program[]>(STORAGE_KEYS.PROGRAMS, initialPrograms),
-        children: loadStored<ChildProfile[]>(STORAGE_KEYS.CHILDREN, initialChildren),
-        announcements: loadStored<Announcement[]>(
-          STORAGE_KEYS.ANNOUNCEMENTS,
-          initialAnnouncements
-        ),
-        donors: loadStored<Donor[]>(STORAGE_KEYS.DONORS, initialDonors),
-        partners: loadStored<Partner[]>(STORAGE_KEYS.PARTNERS, initialPartners),
-        gallery: loadStored<GalleryItem[]>(STORAGE_KEYS.GALLERY, initialGallery),
-        leadership: loadStored<LeadershipMember[]>(
-          STORAGE_KEYS.LEADERSHIP,
-          initialLeadership
-        ),
-      });
-
-      // Overwrite stale localStorage whenever server data changed OR cached visitor state differs
-      if (serverChanged || (!localHasEdits && currentCachedHash !== serverHash)) {
-        try {
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(nextSettings));
-          localStorage.setItem(STORAGE_KEYS.SHOWCASE_SLIDES, JSON.stringify(nextSlides));
-          localStorage.setItem(STORAGE_KEYS.PROGRAMS, JSON.stringify(nextPrograms));
-          localStorage.setItem(STORAGE_KEYS.CHILDREN, JSON.stringify(nextChildren));
-          localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(nextAnnouncements));
-          localStorage.setItem(STORAGE_KEYS.DONORS, JSON.stringify(nextDonors));
-          localStorage.setItem(STORAGE_KEYS.PARTNERS, JSON.stringify(nextPartners));
-          localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(nextGallery));
-          localStorage.setItem(STORAGE_KEYS.LEADERSHIP, JSON.stringify(nextLeadership));
-          localStorage.setItem(STORAGE_KEYS.LAST_SERVER_HASH, serverHash);
-          localStorage.setItem(STORAGE_KEYS.HAS_UNPUBLISHED, JSON.stringify(false));
-          if (remote.publishedAt) {
-            localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_AT, remote.publishedAt);
-          }
-        } catch {
-          // ignore storage quota errors
-        }
-
-        latestDataRef.current = {
-          ...latestDataRef.current,
-          settings: nextSettings,
-          showcaseSlides: nextSlides,
-          programs: nextPrograms,
-          childrenList: nextChildren,
-          announcements: nextAnnouncements,
-          donors: nextDonors,
-          partners: nextPartners,
-          gallery: nextGallery,
-          leadership: nextLeadership,
-        };
-
-        setSettings(nextSettings);
-        setShowcaseSlides(nextSlides);
-        setPrograms(nextPrograms);
-        setChildrenList(nextChildren);
-        setAnnouncements(nextAnnouncements);
-        setDonors(nextDonors);
-        setPartners(nextPartners);
-        setGallery(nextGallery);
-        setLeadership(nextLeadership);
-        if (remote.publishedAt) {
-          setLastPublishedAt(remote.publishedAt);
-        }
-        setHasUnpublishedChanges(false);
+      if (storedServerHash !== serverHash || !localHasEdits) {
+        applyServerSnapshot(remote);
       }
     };
 
     void syncFromServer();
+
+    // Subscribe to real-time server push events so public visitors receive Admin edits live
+    if (typeof EventSource !== 'undefined') {
+      try {
+        eventSource = new EventSource('/api/cms/stream');
+        eventSource.addEventListener('cms-update', (evt) => {
+          if (!active) return;
+          try {
+            const payload = JSON.parse((evt as MessageEvent).data) as SiteDataPayload;
+            if (payload && payload.settings) {
+              applyServerSnapshot(payload);
+            }
+          } catch {
+            // ignore malformed event payload
+          }
+        });
+      } catch {
+        // ignore if EventSource unavailable
+      }
+    }
 
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -965,6 +1059,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       active = false;
+      eventSource?.close();
       window.removeEventListener('pageshow', handlePageShow);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -985,125 +1080,48 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Sync state to localStorage
+  // Persist local caches for offline resilience
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.SETTINGS, settings);
   }, [settings]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.PROGRAMS, JSON.stringify(programs));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.PROGRAMS, programs);
   }, [programs]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CHILDREN, JSON.stringify(childrenList));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.CHILDREN, childrenList);
   }, [childrenList]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(announcements));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.ANNOUNCEMENTS, announcements);
   }, [announcements]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.DONORS, JSON.stringify(donors));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.DONORS, donors);
   }, [donors]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.PARTNERS, JSON.stringify(partners));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.PARTNERS, partners);
   }, [partners]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(gallery));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.GALLERY, gallery);
   }, [gallery]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.LEADERSHIP, JSON.stringify(leadership));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.LEADERSHIP, leadership);
   }, [leadership]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CHILD_REGS, JSON.stringify(childRegistrations));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.CHILD_REGS, childRegistrations);
   }, [childRegistrations]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADULT_MEMS, JSON.stringify(adultMemberships));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.ADULT_MEMS, adultMemberships);
   }, [adultMemberships]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CONTACT_MSGS, JSON.stringify(contactMessages));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.CONTACT_MSGS, contactMessages);
   }, [contactMessages]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.DONOR_INQS, JSON.stringify(donorInquiries));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.DONOR_INQS, donorInquiries);
   }, [donorInquiries]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.PARTNER_INQS, JSON.stringify(partnershipInquiries));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.PARTNER_INQS, partnershipInquiries);
   }, [partnershipInquiries]);
-
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, JSON.stringify(isAdminAuthenticated));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
-  }, [isAdminAuthenticated]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.SHOWCASE_SLIDES, JSON.stringify(showcaseSlides));
-    } catch (e) {
-      console.warn('Storage failed', e);
-    }
+    persistImmediate(STORAGE_KEYS.SHOWCASE_SLIDES, showcaseSlides);
   }, [showcaseSlides]);
 
   // Settings
@@ -1113,9 +1131,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSettings(newSettings);
     markLocalChangesPending();
     addToast(
-      latestDataRef.current.githubToken.trim()
-        ? 'Website settings saved'
-        : 'Website settings saved locally. Click "Publish Live" to sync globally.',
+      adminTokenRef.current
+        ? 'Website settings saved & syncing to Cloud DB...'
+        : 'Website settings saved locally.',
       'success'
     );
   };
@@ -1140,6 +1158,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSettings(nextSettings);
     markLocalChangesPending(true, true);
     addToast('Permanently deleted and synced.', 'success');
+  };
+
+  const deleteFaq = (id: string) => {
+    const current = latestDataRef.current.settings;
+    const nextFaqs = (current.faqs || []).filter((f) => f.id !== id);
+    const nextSettings: WebsiteSettings = { ...current, faqs: nextFaqs };
+    latestDataRef.current.settings = nextSettings;
+    persistImmediate(STORAGE_KEYS.SETTINGS, nextSettings);
+    setSettings(nextSettings);
+    markLocalChangesPending(true, true);
+    addToast('FAQ deleted and synced to live schema.', 'success');
   };
 
   // Showcase Slides CRUD
@@ -1390,8 +1419,47 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     addToast('Permanently deleted and synced.', 'success');
   };
 
+  // Background inquiry API helper
+  const postInquiryToServer = (endpoint: string, payload: unknown) => {
+    void fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => undefined);
+  };
+
+  const syncInquiryActionToServer = (
+    method: 'PATCH' | 'DELETE',
+    type: string,
+    id: string,
+    body?: unknown
+  ) => {
+    const token = adminTokenRef.current;
+    if (!token) return;
+    void fetch(`/api/inquiries/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    }).catch(() => undefined);
+  };
+
+  const hydrateInquiriesFromServer = async (token: string) => {
+    const bundle = await fetchServerInquiries(token);
+    if (!bundle) return;
+    setChildRegistrations((prev) => mergeById(bundle.childRegistrations, prev));
+    setAdultMemberships((prev) => mergeById(bundle.adultMemberships, prev));
+    setContactMessages((prev) => mergeById(bundle.contactMessages, prev));
+    setDonorInquiries((prev) => mergeById(bundle.donorInquiries, prev));
+    setPartnershipInquiries((prev) => mergeById(bundle.partnershipInquiries, prev));
+  };
+
   // Form Submissions
-  const submitChildRegistration = (reg: Omit<ChildRegistration, 'id' | 'dateSubmitted' | 'status'>) => {
+  const submitChildRegistration = (
+    reg: Omit<ChildRegistration, 'id' | 'dateSubmitted' | 'status'>
+  ) => {
     const id = 'reg-' + Date.now();
     const dateSubmitted = new Date().toISOString().split('T')[0];
     const isSelfUnaccompanied = reg.registrationType === 'self_unaccompanied';
@@ -1408,6 +1476,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CHILD_REGS, next);
       return next;
     });
+    postInquiryToServer('/api/inquiries/child', newRecord);
     addToast(
       isSelfUnaccompanied
         ? 'Registration submitted! Our Welfare & Safeguarding Team will reach out to support you.'
@@ -1423,6 +1492,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CHILD_REGS, next);
       return next;
     });
+    syncInquiryActionToServer('PATCH', 'child', id, { status });
     addToast(`Registration status set to ${status}`, 'info');
   };
 
@@ -1432,10 +1502,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CHILD_REGS, next);
       return next;
     });
+    syncInquiryActionToServer('DELETE', 'child', id);
     addToast('Permanently deleted and synced.', 'success');
   };
 
-  const submitAdultMembership = (mem: Omit<AdultMembership, 'id' | 'dateSubmitted' | 'status'>) => {
+  const submitAdultMembership = (
+    mem: Omit<AdultMembership, 'id' | 'dateSubmitted' | 'status'>
+  ) => {
     const id = 'mem-' + Date.now();
     const dateSubmitted = new Date().toISOString().split('T')[0];
     const newRecord: AdultMembership = {
@@ -1449,6 +1522,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.ADULT_MEMS, next);
       return next;
     });
+    postInquiryToServer('/api/inquiries/adult', newRecord);
     addToast('Membership application submitted! Our coordinator will review your application.', 'success');
     return true;
   };
@@ -1459,6 +1533,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.ADULT_MEMS, next);
       return next;
     });
+    syncInquiryActionToServer('PATCH', 'adult', id, { status });
     addToast(`Membership status updated to ${status}`, 'info');
   };
 
@@ -1468,6 +1543,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.ADULT_MEMS, next);
       return next;
     });
+    syncInquiryActionToServer('DELETE', 'adult', id);
     addToast('Permanently deleted and synced.', 'success');
   };
 
@@ -1485,6 +1561,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CONTACT_MSGS, next);
       return next;
     });
+    postInquiryToServer('/api/inquiries/contact', newRecord);
     addToast('Thank you! Your message has been sent to Rusizi Kids Foundation.', 'success');
     return true;
   };
@@ -1495,6 +1572,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CONTACT_MSGS, next);
       return next;
     });
+    syncInquiryActionToServer('PATCH', 'contact', id, { read: true });
   };
 
   const deleteContactMessage = (id: string) => {
@@ -1503,6 +1581,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.CONTACT_MSGS, next);
       return next;
     });
+    syncInquiryActionToServer('DELETE', 'contact', id);
     addToast('Permanently deleted and synced.', 'success');
   };
 
@@ -1520,6 +1599,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.DONOR_INQS, next);
       return next;
     });
+    postInquiryToServer('/api/inquiries/donor', newRecord);
     addToast('Thank you for your generous inquiry! Our director will get in touch.', 'success');
     return true;
   };
@@ -1530,6 +1610,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.DONOR_INQS, next);
       return next;
     });
+    syncInquiryActionToServer('PATCH', 'donor', id, { status });
   };
 
   const deleteDonorInquiry = (id: string) => {
@@ -1538,10 +1619,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.DONOR_INQS, next);
       return next;
     });
+    syncInquiryActionToServer('DELETE', 'donor', id);
     addToast('Permanently deleted and synced.', 'success');
   };
 
-  const submitPartnershipInquiry = (inq: Omit<PartnershipInquiry, 'id' | 'dateSubmitted' | 'status'>) => {
+  const submitPartnershipInquiry = (
+    inq: Omit<PartnershipInquiry, 'id' | 'dateSubmitted' | 'status'>
+  ) => {
     const id = 'pinq-' + Date.now();
     const dateSubmitted = new Date().toISOString().split('T')[0];
     const newRecord: PartnershipInquiry = {
@@ -1555,16 +1639,21 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.PARTNER_INQS, next);
       return next;
     });
+    postInquiryToServer('/api/inquiries/partner', newRecord);
     addToast('Partnership proposal received! We look forward to collaborating.', 'success');
     return true;
   };
 
-  const updatePartnershipInquiryStatus = (id: string, status: PartnershipInquiry['status']) => {
+  const updatePartnershipInquiryStatus = (
+    id: string,
+    status: PartnershipInquiry['status']
+  ) => {
     setPartnershipInquiries((prev) => {
       const next = prev.map((p) => (p.id === id ? { ...p, status } : p));
       persistImmediate(STORAGE_KEYS.PARTNER_INQS, next);
       return next;
     });
+    syncInquiryActionToServer('PATCH', 'partner', id, { status });
   };
 
   const deletePartnershipInquiry = (id: string) => {
@@ -1573,96 +1662,90 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistImmediate(STORAGE_KEYS.PARTNER_INQS, next);
       return next;
     });
+    syncInquiryActionToServer('DELETE', 'partner', id);
     addToast('Permanently deleted and synced.', 'success');
   };
 
-  // Admin authentication (Uses foundation official email: amissabora@gmail.com)
-  const getCustomAdminPass = (): string | null => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.ADMIN_PASS);
-    } catch {
-      return null;
-    }
+  // Server-backed Admin Authentication (no passwords or tokens persisted to localStorage)
+  const checkAuthStatus = async () => {
+    return fetchAdminAuthStatus(adminTokenRef.current || undefined);
   };
 
-  const isPassValid = (inputPass: string): boolean => {
-    const trimmed = inputPass.trim();
-    const customPass = getCustomAdminPass();
-    if (customPass) {
-      return trimmed === customPass;
+  const setupInitialAdmin = async (
+    email: string,
+    pass: string
+  ): Promise<{ success: boolean; message: string }> => {
+    const res = await setupInitialAdminServer(email, pass);
+    if (res.success && res.token) {
+      adminTokenRef.current = res.token;
+      setAdminToken(res.token);
+      setAdminEmail(res.email || email.trim().toLowerCase());
+      addToast('Super Admin account initialized securely', 'success');
+      void hydrateInquiriesFromServer(res.token);
     }
-    return trimmed === 'rusizi2026' || trimmed === 'rkf@rwanda2026' || trimmed === 'admin123';
+    return { success: res.success, message: res.message };
   };
 
-  const loginAdmin = (email: string, pass: string): { success: boolean; message?: string } => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const authorizedEmail = 'amissabora@gmail.com';
-    const dynamicEmail = (settings.officialEmail || '').trim().toLowerCase();
-
-    // Validate email
-    if (
-      normalizedEmail !== authorizedEmail &&
-      normalizedEmail !== 'admin@rusizikids.org' &&
-      (!dynamicEmail || normalizedEmail !== dynamicEmail)
-    ) {
-      return {
-        success: false,
-        message: 'Invalid credentials. Access is restricted to authorized administrators only.',
-      };
-    }
-
-    if (isPassValid(pass)) {
-      setIsAdminAuthenticated(true);
-      setAdminEmail(normalizedEmail);
+  const loginAdmin = async (
+    email: string,
+    pass: string
+  ): Promise<{ success: boolean; message?: string; needsInitialSetup?: boolean }> => {
+    const res = await loginAdminServer(email, pass);
+    if (res.success && res.token) {
+      adminTokenRef.current = res.token;
+      setAdminToken(res.token);
+      setAdminEmail(res.email || email.trim().toLowerCase());
       addToast('Super Admin authenticated successfully', 'success');
+      void hydrateInquiriesFromServer(res.token);
       return { success: true };
     }
-
     return {
       success: false,
-      message: 'Invalid credentials. Please verify your super administrator password.',
+      message: res.message || 'Authentication failed.',
+      needsInitialSetup: res.needsInitialSetup,
     };
   };
 
-  const changeAdminPassword = (
+  const changeAdminPassword = async (
     currentPass: string,
     newPass: string
-  ): { success: boolean; message: string } => {
-    if (!isPassValid(currentPass)) {
-      return {
-        success: false,
-        message: 'Current administrator password is incorrect.',
-      };
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!adminTokenRef.current) {
+      return { success: false, message: 'Administrator session required.' };
     }
-    const trimmedNew = newPass.trim();
-    if (trimmedNew.length < 6) {
-      return {
-        success: false,
-        message: 'New password must be at least 6 characters long.',
-      };
+    const res = await changeAdminPasswordServer(currentPass, newPass, adminTokenRef.current);
+    if (res.success) {
+      addToast('Super Admin password updated securely on server', 'success');
     }
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_PASS, trimmedNew);
-      addToast('Super Admin password updated securely', 'success');
-      return {
-        success: true,
-        message: 'Administrator password changed successfully! Use this new password for future logins.',
-      };
-    } catch {
-      return {
-        success: false,
-        message: 'Unable to save password to browser storage.',
-      };
-    }
+    return res;
   };
 
   const logoutAdmin = () => {
-    setIsAdminAuthenticated(false);
+    adminTokenRef.current = null;
+    setAdminToken(null);
     setAdminEmail(null);
+    setIsEditModeActive(false);
     if (activePage === 'admin') {
       setActivePage('home');
     }
     addToast('Administrator logged out safely', 'info');
+  };
+
+  const pingIndexNowNow = async () => {
+    const token = adminTokenRef.current;
+    if (!token) {
+      const msg = 'Administrator sign-in required to trigger IndexNow.';
+      addToast(msg, 'error');
+      return { success: false, message: msg };
+    }
+    setIsPingingIndexNow(true);
+    const res = await triggerIndexNowPing(token);
+    setIsPingingIndexNow(false);
+    if (res.indexNow) {
+      setLastIndexNow(res.indexNow);
+    }
+    addToast(res.message, res.success ? 'info' : 'error');
+    return res;
   };
 
   const buildSiteDataPayload = (): SiteDataPayload => ({
@@ -1718,8 +1801,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setPartners(initialPartners);
     setGallery(initialGallery);
     setLeadership(initialLeadership);
-    setHasUnpublishedChanges(false);
-    addToast('Website reset to default official data', 'info');
+    markLocalChangesPending(true, true);
+    addToast('Website reset to default official data & synced', 'info');
   };
 
   return (
@@ -1735,6 +1818,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateSettings,
         deleteImpactStat,
         deleteCoreValue,
+        deleteFaq,
         programs,
         addProgram,
         updateProgram,
@@ -1795,6 +1879,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openAdminTab,
         isAdminAuthenticated,
         adminEmail,
+        checkAuthStatus,
+        setupInitialAdmin,
         loginAdmin,
         changeAdminPassword,
         logoutAdmin,
@@ -1802,6 +1888,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addToast,
         removeToast,
         resetAllData,
+        cloudBackend,
+        indexNowKeyLocation,
+        lastIndexNow,
+        isPingingIndexNow,
+        pingIndexNowNow,
         githubToken,
         setGithubToken,
         isPublishingLive,
