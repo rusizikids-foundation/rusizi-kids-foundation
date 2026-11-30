@@ -55,9 +55,9 @@ export const ChildrenPage: React.FC = () => {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-[#F9F5F0]">
+              <h2 className="text-sm font-bold text-[#F9F5F0]">
                 Child Privacy &amp; Parental Consent Standard
-              </h3>
+              </h2>
               <p className="text-xs text-[#D6C7B8] leading-relaxed max-w-2xl">
                 Only approved photographs with documented written guardian consent are published. Sensitive personal details, home addresses, private phone numbers, and school records remain strictly confidential.
               </p>

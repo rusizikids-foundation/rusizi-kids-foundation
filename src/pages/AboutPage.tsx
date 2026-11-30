@@ -2,6 +2,7 @@ import React from 'react';
 import { useData } from '../context/DataContext';
 import { ShieldCheck, Award, Edit3, CheckCircle2, ArrowRight } from 'lucide-react';
 import { StaffMemberCard } from '../components/StaffMemberCard';
+import { FactualFaqSection } from '../components/FactualFaqSection';
 import { FALLBACK_MENTORSHIP_URL, FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
 
 export const AboutPage: React.FC = () => {
@@ -250,9 +251,9 @@ export const AboutPage: React.FC = () => {
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-display text-base font-bold text-[#F9F5F0] mb-1.5">
+                  <h3 className="font-display text-base font-bold text-[#F9F5F0] mb-1.5">
                     {val.title}
-                  </h4>
+                  </h3>
                   <p className="text-xs text-[#D6C7B8] leading-relaxed">{val.desc}</p>
                 </div>
               </div>
@@ -295,6 +296,9 @@ export const AboutPage: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {/* Factual Q&A */}
+      <FactualFaqSection idPrefix="about-faq" />
     </div>
   );
 };

@@ -21,7 +21,7 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     page: 'home',
     title: 'Rusizi Kids Foundation (RKF) | Nurturing Youth Talents Globally',
     description:
-      'Empower and support talented children aged 5–17 in Rusizi, Rwanda across dance, film, music, fashion, and education with Rusizi Kids Foundation (RKF).',
+      'Rusizi Kids Foundation (RKF) is a youth empowerment organization in Rusizi, Rwanda nurturing young talents globally in Acting, Singing, Dancing, Modeling, Fashion, Traditional Dance, and Media.',
     image: `${SITE_BASE_URL}/rkf-group-photo.jpg`,
     imageWidth: 1200,
     imageHeight: 900,
@@ -31,7 +31,7 @@ export const ROUTE_CONFIGS: RouteSeoMeta[] = [
     page: 'about',
     title: 'About Rusizi Kids Foundation | Our Mission & Story',
     description:
-      'Discover the mission, story, core values, child protection safeguards, and community impact of Rusizi Kids Foundation (RKF) in Rusizi District, Rwanda.',
+      'Discover the mission, story, leadership, child protection safeguards, and 7 creative and vocational youth programs of Rusizi Kids Foundation (RKF) in Rusizi District, Rwanda.',
     image: `${SITE_BASE_URL}/rkf-group-photo.jpg`,
     imageWidth: 1200,
     imageHeight: 900,

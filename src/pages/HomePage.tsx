@@ -16,6 +16,7 @@ import {
 import { WhatsAppIcon } from '../components/SocialIcons';
 import { DonorsPartnersMarquee } from '../components/DonorsPartnersMarquee';
 import { StaffMemberCard } from '../components/StaffMemberCard';
+import { FactualFaqSection } from '../components/FactualFaqSection';
 import {
   FALLBACK_MENTORSHIP_URL,
   FALLBACK_PHOTO_URL,
@@ -308,15 +309,15 @@ export const HomePage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-5 rounded-xl bg-[#281912] border border-[#D9A62E]/30">
-                  <h4 className="text-xs font-extrabold text-[#F2C14E] uppercase tracking-wider">
+                  <h3 className="text-xs font-extrabold text-[#F2C14E] uppercase tracking-wider">
                     Our Mission
-                  </h4>
+                  </h3>
                   <p className="text-xs text-[#D6C7B8] mt-2 leading-relaxed">{settings.mission}</p>
                 </div>
                 <div className="p-5 rounded-xl bg-[#281912] border border-[#D9A62E]/30">
-                  <h4 className="text-xs font-extrabold text-[#F2C14E] uppercase tracking-wider">
+                  <h3 className="text-xs font-extrabold text-[#F2C14E] uppercase tracking-wider">
                     Our Vision
-                  </h4>
+                  </h3>
                   <p className="text-xs text-[#D6C7B8] mt-2 leading-relaxed">{settings.vision}</p>
                 </div>
               </div>
@@ -758,7 +759,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 8. Luxury Registration CTA Banner */}
+      {/* 8. Plain-English Frequently Asked Questions */}
+      <FactualFaqSection idPrefix="home-faq" />
+
+      {/* 9. Luxury Registration CTA Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="rounded-2xl bg-[#1D120D] text-[#F9F5F0] p-8 sm:p-12 shadow-[0_0_40px_rgba(217,166,46,0.12)] border border-[#D9A62E]/40 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl text-center lg:text-left">
