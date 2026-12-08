@@ -19,7 +19,6 @@ import { StaffMemberCard } from '../components/StaffMemberCard';
 import { FactualFaqSection } from '../components/FactualFaqSection';
 import { ExamSuccessBanner, formatReadableDate } from '../components/ExamSuccessBanner';
 import {
-  FALLBACK_MENTORSHIP_URL,
   FALLBACK_PHOTO_URL,
   handleImageError,
 } from '../utils/imageFallback';
@@ -285,7 +284,7 @@ export const HomePage: React.FC = () => {
                   decoding="async"
                   className="w-full h-full object-cover object-center"
                   referrerPolicy="no-referrer"
-                  onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL || FALLBACK_MENTORSHIP_URL)}
+                  onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
                 />
               </div>
             </div>

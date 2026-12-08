@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext';
 import { ShieldCheck, Award, Edit3, CheckCircle2, ArrowRight } from 'lucide-react';
 import { StaffMemberCard } from '../components/StaffMemberCard';
 import { FactualFaqSection } from '../components/FactualFaqSection';
-import { FALLBACK_MENTORSHIP_URL, FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
+import { FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
 
 export const AboutPage: React.FC = () => {
   const { settings, leadership, setActivePage, isAdminAuthenticated, openAdminTab } = useData();
@@ -170,7 +170,7 @@ export const AboutPage: React.FC = () => {
                 decoding="async"
                 className="w-full h-full max-h-[420px] object-cover object-center"
                 referrerPolicy="no-referrer"
-                onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL || FALLBACK_MENTORSHIP_URL)}
+                onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
               />
             </div>
             <div className="p-4 bg-[#1D120D] border border-[#D9A62E]/30 rounded-xl flex items-start gap-3">

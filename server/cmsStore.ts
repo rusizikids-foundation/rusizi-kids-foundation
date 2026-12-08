@@ -261,14 +261,6 @@ export async function saveSiteData(rawPayload: Partial<SiteDataPayload>): Promis
 }
 
 // Inquiries persistence
-const DEFAULT_INQUIRIES: InquiriesBundle = {
-  childRegistrations: [],
-  adultMemberships: [],
-  contactMessages: [],
-  donorInquiries: [],
-  partnershipInquiries: [],
-};
-
 export function loadInquiries(): InquiriesBundle {
   const stored = readJsonSafe<Partial<InquiriesBundle>>(INQUIRIES_FILE);
   return {
