@@ -18,7 +18,7 @@ import {
   initialPrograms,
   initialSettings,
   initialShowcaseSlides,
-} from '../src/data/initialData.ts';
+} from '../src/constants/initialData.ts';
 import type { SiteDataPayload } from '../src/utils/cloudSync.ts';
 
 const ROOT_DIR = process.cwd();

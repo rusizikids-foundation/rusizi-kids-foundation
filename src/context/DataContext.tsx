@@ -26,7 +26,7 @@ import {
   initialGallery,
   initialLeadership,
   initialShowcaseSlides,
-} from '../data/initialData';
+} from '../constants/initialData';
 import {
   changeAdminPasswordServer,
   computeSiteDataHash,

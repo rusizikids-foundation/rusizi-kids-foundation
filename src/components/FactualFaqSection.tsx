@@ -1,7 +1,7 @@
 import React from 'react';
 import { HelpCircle, Edit3 } from 'lucide-react';
 import { useData } from '../context/DataContext';
-import { initialSettings } from '../data/initialData';
+import { initialSettings } from '../constants/initialData';
 
 export const FactualFaqSection: React.FC<{ idPrefix?: string }> = ({ idPrefix = 'rkf-faq' }) => {
   const { settings, isAdminAuthenticated, openAdminTab } = useData();
