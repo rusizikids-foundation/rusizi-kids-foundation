@@ -44,6 +44,7 @@ export interface Announcement {
   image: string;
   publicationDate: string;
   category:
+    | 'Academic Support & Encouragement'
     | 'Foundation Announcements'
     | 'Upcoming Events'
     | 'Activities'
@@ -57,6 +58,7 @@ export interface Announcement {
   eventDate?: string;
   registrationLink?: string;
   published: boolean;
+  featuredBanner?: boolean;
 }
 
 export interface Donor {

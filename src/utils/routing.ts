@@ -1,4 +1,4 @@
-import { PageId } from '../types';
+import type { PageId } from '../types/index.ts';
 
 export const SITE_BASE_URL = 'https://rusizi-kids-foundation.vercel.app';
 
@@ -337,6 +337,13 @@ export function syncStructuredDataJsonLd(payload: {
     name: payload.foundationName || 'Rusizi Kids Foundation',
     alternateName: payload.abbreviation || 'RKF',
     url: `${SITE_BASE_URL}/`,
+    foundingDate: '2025-07-12',
+    founder: {
+      '@type': 'Person',
+      name: 'Uwase Mandela (Lili Shine)',
+      alternateName: ['Lili Shine', 'Uwase Mandela'],
+      jobTitle: 'Founder & President',
+    },
     slogan: payload.slogan || 'Nurturing Youth Talents Globally — FROM RUSIZI TO THE WORLD.',
     description:
       payload.mission ||

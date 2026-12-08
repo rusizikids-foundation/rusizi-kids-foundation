@@ -48,24 +48,24 @@ export const AboutPage: React.FC = () => {
 
   const keyAchievements = [
     {
-      metric: '120+',
-      title: 'Children Mentored',
-      detail: 'Active participants aged 5–17 trained tuition-free in Rusizi District.',
+      metric: 'July 12, 2025',
+      title: 'Grassroots Founding',
+      detail: 'Launched by Founder & President Lili Shine (Uwase Mandela) to keep Rusizi youth safe during school holidays.',
     },
     {
-      metric: '8',
-      title: 'Creative & Civic Tracks',
-      detail: 'Dance, film, fashion, vocals, homework club, and monthly Umuganda service.',
+      metric: '5 → ~100',
+      title: 'Step-by-Step Child Growth',
+      detail: 'Started humbly with 5 children on day one and grew steadily to nearly 100 vulnerable & talented children.',
     },
     {
-      metric: '100%',
-      title: 'School Enrollment Link',
-      detail: 'Every registered academy artist maintains verified school attendance.',
+      metric: 'July 2026',
+      title: 'Government Recognition',
+      detail: 'Granted official government operating recognition & certification one year after launch.',
     },
     {
-      metric: '100%',
-      title: 'Written Guardian Consent',
-      detail: 'Strict adherence to Rwandan Law N° 71/2018 on child protection.',
+      metric: 'Vision 2030',
+      title: 'RKF School & Talent Center',
+      detail: 'A dedicated, well-equipped school & center ensuring healthy, dignified lives and quality education in Rusizi.',
     },
   ];
 
@@ -131,10 +131,10 @@ export const AboutPage: React.FC = () => {
           <div className="luxury-card p-8 rounded-xl flex flex-col justify-between space-y-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#F2C14E] block mb-2">
-                Our Vision
+                Our Vision 2030
               </span>
               <h3 className="font-display text-xl font-bold text-[#F9F5F0] tracking-tight">
-                Global Recognition
+                RKF School &amp; Dignified Lives
               </h3>
             </div>
             <p className="text-sm text-[#D6C7B8] leading-relaxed">{settings.vision}</p>
@@ -143,14 +143,14 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* History & Genesis */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 space-y-5 flex flex-col justify-center">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#F2C14E] block">
-              Our History &amp; Genesis
+              Our History &amp; Genesis · Founded July 12, 2025
             </span>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0] tracking-tight">
-              {settings.aboutStoryHeadline || 'From the Hills of Rusizi to the Creative Horizon'}
+              {settings.aboutStoryHeadline || 'Founded on July 12, 2025: From 5 Children to Nearly 100 Young Stars'}
             </h2>
             <div className="space-y-4 text-[#D6C7B8] text-sm sm:text-base leading-relaxed max-w-prose">
               {storyParagraphs.map((para, i) => (
@@ -181,6 +181,67 @@ export const AboutPage: React.FC = () => {
                   'Rusizi Kids Foundation strictly adheres to Rwandan child protection laws (Law N° 71/2018 relating to the protection of the child). We obtain written guardian consent before any photo publication or public artistic performance.'}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Verified Founding Timeline, Grassroots Status & Vision 2030 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
+          <div className="p-6 rounded-xl bg-[#1D120D] border border-[#D9A62E]/30 space-y-2">
+            <span className="font-mono tabular-nums text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+              July 12, 2025 · Origin
+            </span>
+            <h3 className="font-display text-lg font-bold text-[#F9F5F0]">
+              Started With 5 Children
+            </h3>
+            <p className="text-xs text-[#D6C7B8] leading-relaxed">
+              Founder &amp; President <strong className="text-[#F9F5F0]">Lili Shine (Uwase Mandela)</strong> launched RKF to protect Rusizi children who lacked a safe space during school holidays and risked wandering idle.
+            </p>
+          </div>
+
+          <div className="p-6 rounded-xl bg-[#1D120D] border border-[#D9A62E]/30 space-y-2">
+            <span className="font-mono tabular-nums text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+              July 2026 · Legal Milestone
+            </span>
+            <h3 className="font-display text-lg font-bold text-[#F9F5F0]">
+              Official Recognition &amp; Growth
+            </h3>
+            <p className="text-xs text-[#D6C7B8] leading-relaxed">
+              One year after our grassroots launch, RKF received its official government operating recognition/certificate in <strong className="text-[#F9F5F0]">July 2026</strong> and grew to nearly <strong className="text-[#F9F5F0]">100 children</strong>.
+            </p>
+          </div>
+
+          <div className="p-6 rounded-xl bg-[#1D120D] border border-[#D9A62E]/30 space-y-2">
+            <span className="font-mono tabular-nums text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+              Partnerships &amp; Support
+            </span>
+            <h3 className="font-display text-lg font-bold text-[#F9F5F0]">
+              Community-Driven Grassroots
+            </h3>
+            <p className="text-xs text-[#D6C7B8] leading-relaxed">
+              RKF currently operates without major external corporate sponsors yet—driven by local dedication and warmly welcoming global donors, partners, and supporters to join our mission.
+            </p>
+          </div>
+
+          <div className="p-6 rounded-xl bg-[#281912] border border-[#D9A62E]/45 space-y-2 flex flex-col justify-between">
+            <div className="space-y-2">
+              <span className="font-mono tabular-nums text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
+                Vision 2030 · Rusizi District
+              </span>
+              <h3 className="font-display text-lg font-bold text-[#F9F5F0]">
+                Dedicated RKF School &amp; Center
+              </h3>
+              <p className="text-xs text-[#D6C7B8] leading-relaxed">
+                By 2030, ensure every vulnerable child in difficult conditions across Rusizi District enjoys a healthy, dignified life and quality education at a dedicated, well-equipped RKF school and talent center.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePage('donors')}
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#F2C14E] hover:underline text-left"
+            >
+              <span>Partner With Our 2030 Vision</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </section>

@@ -28,6 +28,7 @@ import {
   Edit2,
   Plus,
   Eye,
+  EyeOff,
   LogOut,
   Download,
   RotateCcw,
@@ -2077,9 +2078,9 @@ export const AdminDashboard: React.FC = () => {
                   {announcements.map((ann) => (
                     <div
                       key={ann.id}
-                      className={`${INNER_CARD_CLASS} flex items-start justify-between gap-4`}
+                      className={`${INNER_CARD_CLASS} flex flex-col sm:flex-row sm:items-start justify-between gap-4`}
                     >
-                      <div className="flex gap-4">
+                      <div className="flex gap-4 min-w-0">
                         <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-[#120B08] border border-[#D9A62E]/30">
                           <img
                             src={ann.image || FALLBACK_PHOTO_URL}
@@ -2091,14 +2092,26 @@ export const AdminDashboard: React.FC = () => {
                             onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
                           />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E]">
                               {ann.category}
                             </span>
                             <span className="text-xs font-mono tabular-nums text-[#A89585]">
                               · {ann.publicationDate}
                             </span>
+                            <span
+                              className={`text-[10px] font-bold uppercase tracking-wider ${
+                                ann.published ? 'text-emerald-400' : 'text-[#A89585]'
+                              }`}
+                            >
+                              · {ann.published ? 'Published' : 'Hidden'}
+                            </span>
+                            {ann.featuredBanner && (
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#F9F5F0]">
+                                · Spotlight Banner
+                              </span>
+                            )}
                           </div>
                           <h4 className="text-xs font-bold text-[#F9F5F0] mt-1">{ann.title}</h4>
                           <p className="text-xs text-[#D6C7B8] line-clamp-2 mt-0.5">
@@ -2106,11 +2119,48 @@ export const AdminDashboard: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAnnouncement(ann.id, { featuredBanner: !ann.featuredBanner })
+                          }
+                          className={`px-2.5 py-1.5 text-[11px] font-bold border rounded transition-colors ${
+                            ann.featuredBanner
+                              ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/60'
+                              : 'bg-[#120B08] border-[#D9A62E]/30 text-[#D6C7B8] hover:text-[#F9F5F0]'
+                          }`}
+                          title="Toggle Celebratory Spotlight Banner on Homepage & News"
+                        >
+                          {ann.featuredBanner ? 'Banner: On' : 'Banner: Off'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateAnnouncement(ann.id, { published: !ann.published })}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold border rounded transition-colors ${
+                            ann.published
+                              ? 'bg-[#120B08] border-[#D9A62E]/35 text-[#F2C14E] hover:border-[#F2C14E]'
+                              : 'bg-[#120B08] border-red-400/35 text-red-300 hover:border-red-400'
+                          }`}
+                          title={ann.published ? 'Hide from public pages' : 'Publish to public pages'}
+                        >
+                          {ann.published ? (
+                            <>
+                              <Eye className="w-3 h-3" />
+                              <span>Visible</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" />
+                              <span>Hidden</span>
+                            </>
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingAnnouncement(ann)}
                           className="p-1.5 text-[#D6C7B8] hover:text-[#F2C14E] border border-[#D9A62E]/30 rounded bg-[#120B08]"
+                          title="Edit announcement"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -3969,6 +4019,20 @@ const ChildModal: React.FC<{
   );
 };
 
+const ANNOUNCEMENT_CATEGORIES: Announcement['category'][] = [
+  'Academic Support & Encouragement',
+  'Foundation Announcements',
+  'Upcoming Events',
+  'Activities',
+  'Parent Announcements',
+  'Member Announcements',
+  'Casting Announcements',
+  'Recruitment',
+  'Meetings',
+  'Projects',
+  'Completed Activities',
+];
+
 const AnnouncementModal: React.FC<{
   announcement: Announcement | null;
   onClose: () => void;
@@ -3980,10 +4044,14 @@ const AnnouncementModal: React.FC<{
   );
   const [description, setDescription] = useState(announcement?.description || '');
   const [image, setImage] = useState(
-    announcement?.image || '/assets/aistudio/New_Recording_76_a54427fb.jpeg'
+    announcement?.image || '/assets/aistudio/New_Recording_68_2dab5d6c.jpeg'
   );
   const [publicationDate, setPublicationDate] = useState(
     announcement?.publicationDate || new Date().toISOString().slice(0, 10)
+  );
+  const [published, setPublished] = useState<boolean>(announcement ? announcement.published : true);
+  const [featuredBanner, setFeaturedBanner] = useState<boolean>(
+    Boolean(announcement?.featuredBanner)
   );
 
   return (
@@ -4001,15 +4069,20 @@ const AnnouncementModal: React.FC<{
             className={`${INPUT_CLASS} font-bold`}
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={LABEL_CLASS}>Category</label>
-            <input
-              type="text"
+            <select
               value={category}
               onChange={(e) => setCategory(e.target.value as Announcement['category'])}
               className={INPUT_CLASS}
-            />
+            >
+              {ANNOUNCEMENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className={LABEL_CLASS}>Date</label>
@@ -4025,11 +4098,31 @@ const AnnouncementModal: React.FC<{
         <div>
           <label className={LABEL_CLASS}>Details &amp; Instructions</label>
           <textarea
-            rows={4}
+            rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={INPUT_CLASS}
           />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-[#120B08] border border-[#D9A62E]/25">
+          <label className="flex items-center gap-2.5 text-xs font-semibold text-[#F9F5F0] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={published}
+              onChange={(e) => setPublished(e.target.checked)}
+              className="w-4 h-4 accent-[#D9A62E]"
+            />
+            <span>Published (Visible on Website)</span>
+          </label>
+          <label className="flex items-center gap-2.5 text-xs font-semibold text-[#F9F5F0] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={featuredBanner}
+              onChange={(e) => setFeaturedBanner(e.target.checked)}
+              className="w-4 h-4 accent-emerald-500"
+            />
+            <span>Feature as Homepage &amp; News Banner</span>
+          </label>
         </div>
         <div className="flex justify-end gap-2 pt-2 border-t border-[#D9A62E]/25">
           <button
@@ -4048,12 +4141,13 @@ const AnnouncementModal: React.FC<{
                 description,
                 image,
                 publicationDate,
-                published: true,
+                published,
+                featuredBanner,
               })
             }
             className={GOLD_BTN_CLASS}
           >
-            Publish Announcement
+            {announcement ? 'Save Announcement' : 'Publish Announcement'}
           </button>
         </div>
       </div>

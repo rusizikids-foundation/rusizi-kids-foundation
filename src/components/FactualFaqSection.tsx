@@ -31,7 +31,7 @@ export const FactualFaqSection: React.FC<{ idPrefix?: string }> = ({ idPrefix = 
               Frequently Asked Questions About RKF
             </h2>
             <p className="text-sm sm:text-base text-[#D6C7B8] leading-relaxed">
-              Clear factual answers about our mission in Rusizi District, Western Province, Rwanda, our 7 creative and vocational youth programs, and how families or supporters can get involved.
+              Verified factual answers about our founding on July 12, 2025 by Lili Shine (Uwase Mandela), official July 2026 government recognition, Vision 2030, our 7 creative and vocational youth programs, and how supporters can partner with our grassroots work.
             </p>
           </div>
           {isAdminAuthenticated && (

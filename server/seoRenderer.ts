@@ -1,5 +1,5 @@
-import type { SiteDataPayload } from '../src/utils/cloudSync';
-import { ROUTE_CONFIGS, resolveRoute, SITE_BASE_URL } from '../src/utils/routing';
+import type { SiteDataPayload } from '../src/utils/cloudSync.ts';
+import { ROUTE_CONFIGS, resolveRoute, SITE_BASE_URL } from '../src/utils/routing.ts';
 
 function escapeHtml(text: string): string {
   return String(text || '')
@@ -100,7 +100,7 @@ export function generateDynamicLlmsTxt(
 
   return `# ${s.foundationName} (${s.abbreviation})
 
-> ${s.slogan} — Nurturing Youth Talents Globally. Official youth empowerment NGO based in ${s.location}.
+> ${s.slogan} — Nurturing Youth Talents Globally. Official community-driven youth empowerment NGO founded July 12, 2025 in ${s.location}.
 
 *Last Synced from Cloud CMS: ${data.publishedAt || updatedDate}*
 
@@ -108,12 +108,22 @@ export function generateDynamicLlmsTxt(
 
 - **Organization Name:** ${s.foundationName} (${s.abbreviation})
 - **Tagline / Motto:** Nurturing Youth Talents Globally · *${s.slogan}*
+- **Founding Date:** July 12, 2025 (2025-07-12)
+- **Official Legal Recognition:** Granted official government operating recognition/certificate in **July 2026** (one year after grassroots launch)
+- **Founder & President:** **Lili Shine** (legal name: **Uwase Mandela**)
 - **Location:** ${s.location}
 - **Official Website:** ${cleanBase}/
+- **Growth Milestone:** Started humbly with **5 children** on day one and grew steadily step-by-step to empower **nearly 100 vulnerable and talented children**.
+- **Partnerships & Current Status:** Grassroots, community-driven initiative without major external corporate sponsors yet, warmly welcoming global donors, partners, and supporters to join the mission.
+- **Vision 2030:** By the year 2030, Rusizi Kids Foundation aims to ensure that every vulnerable child living in difficult conditions across Rusizi District enjoys a healthy, dignified life and has access to quality education at a dedicated, well-equipped RKF school and talent center.
 - **Mission:** ${s.mission}
 - **Vision:** ${s.vision}
 - **Purpose:** ${s.purpose}
 - **Safeguarding Pledge:** ${s.aboutProtectionPledge || 'Strict adherence to Rwandan Child Protection Law N° 71/2018.'}
+
+## Origin Story & Verified History (July 12, 2025 – Vision 2030)
+
+${(s.aboutStoryParagraphs || []).map((p) => `- ${p}`).join('\n')}
 
 ## Live Impact Metrics
 
@@ -253,6 +263,13 @@ export function injectDynamicSeoIntoHtml(
     name: s.foundationName,
     alternateName: s.abbreviation,
     url: `${cleanBase}/`,
+    foundingDate: '2025-07-12',
+    founder: {
+      '@type': 'Person',
+      name: 'Uwase Mandela (Lili Shine)',
+      alternateName: ['Lili Shine', 'Uwase Mandela'],
+      jobTitle: 'Founder & President',
+    },
     slogan: s.slogan,
     description: pageDescription,
     logo: toAbsoluteUrl(s.primaryLogo, cleanBase),
@@ -360,7 +377,8 @@ export function injectDynamicSeoIntoHtml(
       <main class="max-w-4xl mx-auto px-6 py-12 space-y-8 text-[#F9F5F0]">
         <header class="space-y-3">
           <h1>${escapeHtml(s.foundationName)} (${escapeHtml(s.abbreviation)}) — Nurturing Youth Talents Globally</h1>
-          <p>${escapeHtml(s.mission)} Located in ${escapeHtml(s.location)}.</p>
+          <p>Founded on July 12, 2025 by Founder &amp; President Lili Shine (Uwase Mandela). Started with 5 children during school holidays, grown to nearly 100 children, officially recognized in July 2026. ${escapeHtml(s.mission)} Located in ${escapeHtml(s.location)}.</p>
+          <p><strong>Vision 2030:</strong> ${escapeHtml(s.vision)}</p>
           <ul>
             ${statsHtml}
           </ul>

@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext';
 import { Announcement } from '../types';
 import { Calendar, ArrowRight, Share2, Search, X } from 'lucide-react';
 import { FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
+import { ExamSuccessBanner, formatReadableDate } from '../components/ExamSuccessBanner';
 
 export const NewsPage: React.FC = () => {
   const { announcements, setActivePage } = useData();
@@ -13,6 +14,7 @@ export const NewsPage: React.FC = () => {
 
   const categories = [
     'All',
+    'Academic Support & Encouragement',
     'Foundation Announcements',
     'Upcoming Events',
     'Activities',
@@ -59,6 +61,17 @@ export const NewsPage: React.FC = () => {
             Stay informed with official updates from Rusizi Kids Foundation, including talent recruitment calls, upcoming performances, and guardian meetings.
           </p>
         </div>
+      </section>
+
+      {/* Celebratory Exam Spotlight Banner */}
+      <section
+        aria-label="Featured Academic Support Announcement"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10"
+      >
+        <ExamSuccessBanner
+          variant="news"
+          onSelectAnnouncement={(item) => setSelectedAnnouncement(item)}
+        />
       </section>
 
       {/* Search & Category Tabs */}
@@ -144,7 +157,7 @@ export const NewsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-3 text-xs text-[#D6C7B8] mb-2">
                   <span className="inline-flex items-center gap-1 font-semibold font-mono tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-[#F2C14E]" />
-                    Published: {selectedAnnouncement.publicationDate}
+                    Published: {formatReadableDate(selectedAnnouncement.publicationDate)}
                   </span>
                   {selectedAnnouncement.eventDate && (
                     <>
@@ -232,7 +245,9 @@ export const NewsPage: React.FC = () => {
                         {item.category}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{item.publicationDate}</span>
+                      <span className="font-mono tabular-nums">
+                        {formatReadableDate(item.publicationDate)}
+                      </span>
                       {item.eventDate && (
                         <>
                           <span aria-hidden="true">·</span>

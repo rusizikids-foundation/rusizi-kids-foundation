@@ -1,4 +1,4 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -18,13 +18,13 @@ import {
   verifyAdminPassword,
   verifyAdminToken,
   issueAdminToken,
-} from './server/cmsStore';
+} from './server/cmsStore.ts';
 import {
   generateDynamicLlmsTxt,
   generateDynamicSitemapXml,
   injectDynamicSeoIntoHtml,
-} from './server/seoRenderer';
-import { SITE_BASE_URL } from './src/utils/routing';
+} from './server/seoRenderer.ts';
+import { SITE_BASE_URL } from './src/utils/routing.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';

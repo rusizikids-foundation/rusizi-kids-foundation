@@ -1,4 +1,4 @@
-import {
+import type {
   AdultMembership,
   Announcement,
   ChildProfile,
@@ -13,7 +13,7 @@ import {
   Program,
   ShowcaseSlide,
   WebsiteSettings,
-} from '../types';
+} from '../types/index.ts';
 
 export interface SiteDataPayload {
   version: number;

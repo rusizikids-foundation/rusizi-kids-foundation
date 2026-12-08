@@ -7,7 +7,7 @@ import type {
   ContactMessage,
   DonorInquiry,
   PartnershipInquiry,
-} from '../src/types';
+} from '../src/types/index.ts';
 import {
   initialAnnouncements,
   initialChildren,
@@ -18,8 +18,8 @@ import {
   initialPrograms,
   initialSettings,
   initialShowcaseSlides,
-} from '../src/data/initialData';
-import type { SiteDataPayload } from '../src/utils/cloudSync';
+} from '../src/data/initialData.ts';
+import type { SiteDataPayload } from '../src/utils/cloudSync.ts';
 
 const ROOT_DIR = process.cwd();
 const DATA_DIR = path.join(ROOT_DIR, 'data');

@@ -17,6 +17,7 @@ import { WhatsAppIcon } from '../components/SocialIcons';
 import { DonorsPartnersMarquee } from '../components/DonorsPartnersMarquee';
 import { StaffMemberCard } from '../components/StaffMemberCard';
 import { FactualFaqSection } from '../components/FactualFaqSection';
+import { ExamSuccessBanner, formatReadableDate } from '../components/ExamSuccessBanner';
 import {
   FALLBACK_MENTORSHIP_URL,
   FALLBACK_PHOTO_URL,
@@ -174,6 +175,14 @@ export const HomePage: React.FC = () => {
         )}
       </section>
 
+      {/* Prominent Celebratory School Exam Success Banner */}
+      <section
+        aria-label="Academic Support and School Exam Wishes"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12"
+      >
+        <ExamSuccessBanner variant="home" />
+      </section>
+
       {/* 2. Four Signature Programs Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D9A62E]/25 pb-6">
@@ -302,9 +311,7 @@ export const HomePage: React.FC = () => {
               </h2>
 
               <p className="text-sm sm:text-base text-[#D6C7B8] leading-relaxed">
-                {settings.purpose ||
-                  'To develop, nurture, support, and promote the talents of children aged 5–17.'}{' '}
-                Founded in Rwanda’s Western Province, we unite structured artistic training, cultural pride, academic continuity, and strict child safeguarding.
+                Founded on <strong className="text-[#F9F5F0]">July 12, 2025</strong> by Founder &amp; President <strong className="text-[#F9F5F0]">Lili Shine (Uwase Mandela)</strong>, Rusizi Kids Foundation began with just 5 children needing a safe space during school holidays. Granted official government recognition in <strong className="text-[#F9F5F0]">July 2026</strong>, our grassroots, community-driven movement now empowers nearly 100 children—and warmly welcomes global sponsors and partners to join us.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -316,7 +323,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="p-5 rounded-xl bg-[#281912] border border-[#D9A62E]/30">
                   <h3 className="text-xs font-extrabold text-[#F2C14E] uppercase tracking-wider">
-                    Our Vision
+                    Our Vision 2030
                   </h3>
                   <p className="text-xs text-[#D6C7B8] mt-2 leading-relaxed">{settings.vision}</p>
                 </div>
@@ -487,7 +494,7 @@ export const HomePage: React.FC = () => {
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <Calendar className="w-3 h-3 text-[#D9A62E]" />
-                        {item.publicationDate}
+                        {formatReadableDate(item.publicationDate)}
                       </span>
                     </div>
                     <h3 className="font-display text-lg font-bold text-[#F9F5F0] leading-snug">
