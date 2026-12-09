@@ -3069,7 +3069,9 @@ export const AdminDashboard: React.FC = () => {
                               <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <h4 className="text-sm font-bold text-[#F9F5F0]">{reg.childName}</h4>
-                                  <span className="text-[11px] text-[#A89585]">(Age {reg.age})</span>
+                                  <span className="text-[11px] text-[#A89585]">
+                                    ({reg.gender ? `${reg.gender}, ` : ''}Age {reg.age})
+                                  </span>
                                   <span
                                     className={`text-[10px] font-bold uppercase tracking-wider ${
                                       reg.status === 'approved'
@@ -3137,11 +3139,17 @@ export const AdminDashboard: React.FC = () => {
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px] text-[#D6C7B8] pt-1 border-t border-[#D9A62E]/15">
                             <div>
                               <span className="font-semibold text-[#F2C14E] block">
-                                School / Class:
+                                School / Status:
                               </span>
                               <span>
+                                {reg.schoolStatus ? `${reg.schoolStatus} · ` : ''}
                                 {reg.school || 'Not specified'} · {reg.classLevel || 'N/A'}
                               </span>
+                              {reg.address && (
+                                <span className="block text-[10px] text-[#A89585] mt-0.5">
+                                  Address: {reg.address}
+                                </span>
+                              )}
                             </div>
                             <div>
                               <span className="font-semibold text-[#F2C14E] block">
@@ -3242,7 +3250,9 @@ export const AdminDashboard: React.FC = () => {
                                 <h4 className="text-xs font-bold text-[#F9F5F0]">
                                   {mem.applicantName}
                                 </h4>
-                                <span className="text-[11px] text-[#A89585]">(Age {mem.age})</span>
+                                <span className="text-[11px] text-[#A89585]">
+                                  ({mem.gender ? `${mem.gender}, ` : ''}Age {mem.age})
+                                </span>
                               </div>
                               <span className="text-[11px] text-[#F2C14E] font-semibold">
                                 {mem.membershipCategory}
@@ -3285,7 +3295,7 @@ export const AdminDashboard: React.FC = () => {
                           <span>Email: {mem.email}</span>
                           <span>Phone: {mem.phone}</span>
                           <span>
-                            Location: {mem.district}, {mem.province}
+                            Location: {mem.address || `${mem.district}, ${mem.province}`}
                           </span>
                         </div>
                       </div>

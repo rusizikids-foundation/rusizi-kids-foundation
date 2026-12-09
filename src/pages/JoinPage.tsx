@@ -15,8 +15,14 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from '../components/SocialIcons';
 import { ApplicantPhotoUpload } from '../components/ApplicantPhotoUpload';
+import { insertPendingRegistration } from '../lib/supabase';
 
 type RegistrationOption = 'guardian' | 'self_unaccompanied' | 'adult';
+
+const KINYARWANDA_CONFIRMATION =
+  'Murakoze! Ubusabe bwanyu bwoherejwe mu buyobozi bwa Rusizi Kids Foundation (RKF). Nimwemererwa muzahita mubona ubutumwa bwa SMS.';
+const ENGLISH_CONFIRMATION =
+  'Thank you! Your registration has been sent to RKF Leadership. You will receive an SMS once approved.';
 
 interface ConfirmationState {
   option: RegistrationOption;
@@ -31,7 +37,10 @@ export const JoinPage: React.FC = () => {
   // Child / Youth Registration State (used for both Option A & Option B)
   const [childForm, setChildForm] = useState({
     childName: '',
+    gender: 'Female',
     age: 10,
+    address: '',
+    schoolStatus: 'In School',
     school: '',
     classLevel: '',
     caregiverRelation: 'Parent (Mother or Father)',
@@ -46,13 +55,16 @@ export const JoinPage: React.FC = () => {
   });
   const [submittedChildOption, setSubmittedChildOption] = useState<'guardian' | 'self_unaccompanied' | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
+  const [isSubmittingChild, setIsSubmittingChild] = useState(false);
 
   // Youth / Adult (18+) Membership State (Option C)
   const [adultForm, setAdultForm] = useState({
     applicantName: '',
+    gender: 'Female',
     age: 25,
     province: 'Western Province',
     district: 'Rusizi',
+    address: '',
     idNumber: '',
     email: '',
     phone: '',
@@ -66,6 +78,7 @@ export const JoinPage: React.FC = () => {
   });
   const [adultSubmitted, setAdultSubmitted] = useState(false);
   const [adultError, setAdultError] = useState<string | null>(null);
+  const [isSubmittingAdult, setIsSubmittingAdult] = useState(false);
 
   // Shared Post-Submission Confirmation Modal
   const [confirmationModal, setConfirmationModal] = useState<ConfirmationState | null>(null);
@@ -180,7 +193,7 @@ export const JoinPage: React.FC = () => {
     });
   };
 
-  const handleChildSubmit = (e: React.FormEvent) => {
+  const handleChildSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setChildError(null);
     const isSelfUnaccompanied = activeOption === 'self_unaccompanied';
@@ -201,6 +214,11 @@ export const JoinPage: React.FC = () => {
       }
     } else if (childForm.age < 5 || childForm.age > 17) {
       setChildError('Child age must be between 5 and 17 years old.');
+      return;
+    }
+
+    if (!childForm.address.trim()) {
+      setChildError('Please enter the child/youth residence address (Sector, Cell, or Village).');
       return;
     }
 
@@ -227,51 +245,93 @@ export const JoinPage: React.FC = () => {
       return;
     }
 
-    const submittedAge = childForm.age;
-    const submittedName = childForm.childName;
-    const submittedOpt: 'guardian' | 'self_unaccompanied' = isSelfUnaccompanied
-      ? 'self_unaccompanied'
-      : 'guardian';
+    setIsSubmittingChild(true);
+    try {
+      const submittedAge = childForm.age;
+      const submittedName = childForm.childName.trim();
+      const submittedOpt: 'guardian' | 'self_unaccompanied' = isSelfUnaccompanied
+        ? 'self_unaccompanied'
+        : 'guardian';
 
-    submitChildRegistration({
-      ...childForm,
-      school: childForm.school.trim() || 'Not specified / Community Learning',
-      classLevel: childForm.classLevel.trim() || 'N/A',
-      registrationType: submittedOpt,
-      needsWelfareFollowUp: isSelfUnaccompanied,
-      caregiverRelation: isSelfUnaccompanied
-        ? childForm.caregiverRelation || 'Self-Registered (No Parent/Guardian Available)'
-        : childForm.caregiverRelation || 'Parent / Guardian / Caregiver',
-    });
+      const formattedSchoolStatus = childForm.school.trim()
+        ? `${childForm.schoolStatus} — ${childForm.school.trim()}${
+            childForm.classLevel.trim() ? ` (${childForm.classLevel.trim()})` : ''
+          }`
+        : childForm.schoolStatus;
 
-    setSubmittedChildOption(submittedOpt);
-    setAdultSubmitted(false);
-    setConfirmationModal({
-      option: submittedOpt,
-      age: submittedAge,
-      name: submittedName,
-    });
-    setChildForm({
-      childName: '',
-      age: isSelfUnaccompanied ? 14 : 10,
-      school: '',
-      classLevel: '',
-      caregiverRelation: isSelfUnaccompanied
-        ? 'Self-Registered (No Parent/Guardian Available)'
-        : 'Parent (Mother or Father)',
-      guardianName: '',
-      fatherName: '',
-      motherName: '',
-      caregiverIdNumber: '',
-      caregiverPhone: '',
-      photo: '',
-      activitiesInterest: [],
-      parentConsent: false,
-    });
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+      const resolvedParentName =
+        childForm.guardianName.trim() ||
+        childForm.motherName.trim() ||
+        childForm.fatherName.trim() ||
+        (isSelfUnaccompanied ? 'Self-Registered (No Parent/Guardian Available)' : 'Parent / Guardian');
+
+      await insertPendingRegistration({
+        registration_type: isSelfUnaccompanied ? 'Option B' : 'Option A',
+        child_name: submittedName,
+        gender: childForm.gender,
+        age: submittedAge,
+        parent_name: resolvedParentName,
+        parent_phone: childForm.caregiverPhone.trim(),
+        address: childForm.address.trim(),
+        school_status: formattedSchoolStatus,
+        activities: childForm.activitiesInterest,
+        status: 'Pending',
+      });
+
+      submitChildRegistration({
+        ...childForm,
+        childName: submittedName,
+        address: childForm.address.trim(),
+        schoolStatus: childForm.schoolStatus,
+        school: childForm.school.trim() || 'Not specified / Community Learning',
+        classLevel: childForm.classLevel.trim() || 'N/A',
+        registrationType: submittedOpt,
+        needsWelfareFollowUp: isSelfUnaccompanied,
+        caregiverRelation: isSelfUnaccompanied
+          ? childForm.caregiverRelation || 'Self-Registered (No Parent/Guardian Available)'
+          : childForm.caregiverRelation || 'Parent / Guardian / Caregiver',
+      });
+
+      setSubmittedChildOption(submittedOpt);
+      setAdultSubmitted(false);
+      setConfirmationModal({
+        option: submittedOpt,
+        age: submittedAge,
+        name: submittedName,
+      });
+      setChildForm({
+        childName: '',
+        gender: 'Female',
+        age: isSelfUnaccompanied ? 14 : 10,
+        address: '',
+        schoolStatus: 'In School',
+        school: '',
+        classLevel: '',
+        caregiverRelation: isSelfUnaccompanied
+          ? 'Self-Registered (No Parent/Guardian Available)'
+          : 'Parent (Mother or Father)',
+        guardianName: '',
+        fatherName: '',
+        motherName: '',
+        caregiverIdNumber: '',
+        caregiverPhone: '',
+        photo: '',
+        activitiesInterest: [],
+        parentConsent: false,
+      });
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    } catch (err) {
+      setChildError(
+        err instanceof Error
+          ? `Could not submit registration: ${err.message}`
+          : 'Could not submit registration. Please check your internet connection and try again.'
+      );
+    } finally {
+      setIsSubmittingChild(false);
+    }
   };
 
-  const handleAdultSubmit = (e: React.FormEvent) => {
+  const handleAdultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdultError(null);
 
@@ -282,29 +342,73 @@ export const JoinPage: React.FC = () => {
       return;
     }
 
-    const submittedAge = adultForm.age;
-    const submittedName = adultForm.applicantName;
-    submitAdultMembership(adultForm);
-    setAdultSubmitted(true);
-    setSubmittedChildOption(null);
-    setConfirmationModal({
-      option: 'adult',
-      age: submittedAge,
-      name: submittedName,
-    });
-    setAdultForm({
-      applicantName: '',
-      age: 25,
-      province: 'Western Province',
-      district: 'Rusizi',
-      idNumber: '',
-      email: '',
-      phone: '',
-      photo: '',
-      membershipCategory: 'Volunteer Mentor',
-      motivation: '',
-    });
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+    if (!adultForm.address.trim()) {
+      setAdultError('Please provide your Sector / Cell / Street address.');
+      return;
+    }
+
+    setIsSubmittingAdult(true);
+    try {
+      const submittedAge = adultForm.age;
+      const submittedName = adultForm.applicantName.trim();
+      const fullAddress = [
+        adultForm.address.trim(),
+        adultForm.district.trim(),
+        adultForm.province.trim(),
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+      await insertPendingRegistration({
+        registration_type: 'Option C',
+        child_name: submittedName,
+        gender: adultForm.gender,
+        age: submittedAge,
+        parent_name: 'Self (Youth / Adult 18+)',
+        parent_phone: adultForm.phone.trim(),
+        address: fullAddress,
+        school_status: `Adult (18+) — ${adultForm.membershipCategory}`,
+        activities: [adultForm.membershipCategory],
+        status: 'Pending',
+      });
+
+      submitAdultMembership({
+        ...adultForm,
+        applicantName: submittedName,
+        address: fullAddress,
+      });
+
+      setAdultSubmitted(true);
+      setSubmittedChildOption(null);
+      setConfirmationModal({
+        option: 'adult',
+        age: submittedAge,
+        name: submittedName,
+      });
+      setAdultForm({
+        applicantName: '',
+        gender: 'Female',
+        age: 25,
+        province: 'Western Province',
+        district: 'Rusizi',
+        address: '',
+        idNumber: '',
+        email: '',
+        phone: '',
+        photo: '',
+        membershipCategory: 'Volunteer Mentor',
+        motivation: '',
+      });
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    } catch (err) {
+      setAdultError(
+        err instanceof Error
+          ? `Could not submit membership application: ${err.message}`
+          : 'Could not submit membership application. Please check your internet connection and try again.'
+      );
+    } finally {
+      setIsSubmittingAdult(false);
+    }
   };
 
   const childConfirm = getWhatsAppConfig(submittedChildOption || activeOption);
@@ -503,10 +607,15 @@ export const JoinPage: React.FC = () => {
                   <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0] tracking-tight pt-1">
                     {childConfirm.title}
                   </h3>
-                  <p className="text-sm sm:text-base font-semibold text-[#F2C14E]">
-                    {childConfirm.subtitle}
-                  </p>
-                  <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-1">
+                  <div className="mt-3 p-4 rounded-xl bg-[#120B08] border border-[#D9A62E]/60 text-left space-y-2 shadow-inner">
+                    <p className="text-sm sm:text-base font-bold text-[#F2C14E] leading-relaxed">
+                      {KINYARWANDA_CONFIRMATION}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
+                      {ENGLISH_CONFIRMATION}
+                    </p>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-2">
                     {childConfirm.helperNote}
                   </p>
                 </div>
@@ -608,7 +717,7 @@ export const JoinPage: React.FC = () => {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
                       1. {isSelfReg ? 'Your Information' : 'Child / Youth Information'}
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
                           {isSelfReg ? 'Your Full Name *' : 'Child Full Name *'}
@@ -621,6 +730,20 @@ export const JoinPage: React.FC = () => {
                           placeholder="e.g. Mugisha Kevin"
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Gender *
+                        </label>
+                        <select
+                          required
+                          value={childForm.gender}
+                          onChange={(e) => setChildForm({ ...childForm, gender: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        >
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                        </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -637,6 +760,41 @@ export const JoinPage: React.FC = () => {
                           }
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Residence Address (Sector / Cell / Village) *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={childForm.address}
+                          onChange={(e) => setChildForm({ ...childForm, address: e.target.value })}
+                          placeholder="e.g. Kamembe Sector, Rusizi District"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          School Status *
+                        </label>
+                        <select
+                          required
+                          value={childForm.schoolStatus}
+                          onChange={(e) =>
+                            setChildForm({ ...childForm, schoolStatus: e.target.value })
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        >
+                          <option value="In School">In School (Currently Attending)</option>
+                          <option value="Out of School">Out of School (Needs Support)</option>
+                          <option value="Vocational / Community Learning">
+                            Vocational / Community Learning
+                          </option>
+                        </select>
                       </div>
                     </div>
 
@@ -899,9 +1057,12 @@ export const JoinPage: React.FC = () => {
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
+                      disabled={isSubmittingChild}
+                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] disabled:opacity-60 disabled:cursor-not-allowed text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
                     >
-                      {isSelfReg
+                      {isSubmittingChild
+                        ? 'Submitting Application...'
+                        : isSelfReg
                         ? 'Submit Youth Self-Registration (Ages 12–17)'
                         : 'Submit Child Registration (Ages 5–17)'}
                     </button>
@@ -946,10 +1107,15 @@ export const JoinPage: React.FC = () => {
                   <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0] tracking-tight pt-1">
                     {adultConfirm.title}
                   </h3>
-                  <p className="text-sm sm:text-base font-semibold text-[#F2C14E]">
-                    {adultConfirm.subtitle}
-                  </p>
-                  <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-1">
+                  <div className="mt-3 p-4 rounded-xl bg-[#120B08] border border-[#D9A62E]/60 text-left space-y-2 shadow-inner">
+                    <p className="text-sm sm:text-base font-bold text-[#F2C14E] leading-relaxed">
+                      {KINYARWANDA_CONFIRMATION}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
+                      {ENGLISH_CONFIRMATION}
+                    </p>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed pt-2">
                     {adultConfirm.helperNote}
                   </p>
                 </div>
@@ -1046,7 +1212,7 @@ export const JoinPage: React.FC = () => {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
                       1. Applicant Details
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
                           Full Legal Name *
@@ -1061,6 +1227,20 @@ export const JoinPage: React.FC = () => {
                           placeholder="e.g. Jean Damascene Hakizimana"
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Gender *
+                        </label>
+                        <select
+                          required
+                          value={adultForm.gender}
+                          onChange={(e) => setAdultForm({ ...adultForm, gender: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        >
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                        </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -1080,7 +1260,7 @@ export const JoinPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
                           Province of Residence *
@@ -1108,6 +1288,19 @@ export const JoinPage: React.FC = () => {
                           value={adultForm.district}
                           onChange={(e) => setAdultForm({ ...adultForm, district: e.target.value })}
                           placeholder="e.g. Rusizi, Gasabo, Rubavu..."
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
+                          Sector / Cell / Address *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={adultForm.address}
+                          onChange={(e) => setAdultForm({ ...adultForm, address: e.target.value })}
+                          placeholder="e.g. Kamembe Sector, Cyangugu"
                           className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
                         />
                       </div>
@@ -1220,9 +1413,12 @@ export const JoinPage: React.FC = () => {
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
+                      disabled={isSubmittingAdult}
+                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] disabled:opacity-60 disabled:cursor-not-allowed text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
                     >
-                      Submit Membership Application (18+)
+                      {isSubmittingAdult
+                        ? 'Submitting Application...'
+                        : 'Submit Membership Application (18+)'}
                     </button>
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
                       <Lock className="w-3 h-3 text-[#D9A62E]" />
@@ -1267,16 +1463,21 @@ export const JoinPage: React.FC = () => {
                 <CheckCircle2 className="w-8 h-8" />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <h3
                   id="reg-success-modal-title"
                   className="font-display text-2xl sm:text-3xl font-bold text-[#F9F5F0]"
                 >
                   {activeModalConfig.title}
                 </h3>
-                <p className="text-sm font-semibold text-[#F2C14E]">
-                  {activeModalConfig.subtitle}
-                </p>
+                <div className="p-3.5 rounded-xl bg-[#120B08] border border-[#D9A62E]/55 text-left space-y-1.5">
+                  <p className="text-xs sm:text-sm font-bold text-[#F2C14E] leading-relaxed">
+                    {KINYARWANDA_CONFIRMATION}
+                  </p>
+                  <p className="text-xs text-[#D6C7B8] leading-relaxed">
+                    {ENGLISH_CONFIRMATION}
+                  </p>
+                </div>
                 <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
                   {activeModalConfig.message}
                 </p>

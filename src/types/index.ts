@@ -113,7 +113,10 @@ export interface LeadershipMember {
 export interface ChildRegistration {
   id: string;
   childName: string;
+  gender?: string;
   age: number;
+  address?: string;
+  schoolStatus?: string;
   school: string;
   classLevel: string;
   registrationType?: 'guardian' | 'self_unaccompanied';
@@ -134,9 +137,11 @@ export interface ChildRegistration {
 export interface AdultMembership {
   id: string;
   applicantName: string;
+  gender?: string;
   age: number;
   province: string;
   district: string;
+  address?: string;
   idNumber: string;
   email: string;
   phone: string;
