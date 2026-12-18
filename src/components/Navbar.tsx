@@ -140,17 +140,56 @@ export const Navbar: React.FC = () => {
             onClick={(e) => handleLinkClick(e, 'home')}
             className="flex items-center gap-3 text-left shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9A62E] rounded-lg"
           >
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-[#D9A62E] shadow-[0_0_16px_rgba(217,166,46,0.22)] shrink-0 bg-[#1D120D] group-hover:scale-105 transition-transform duration-200 p-0.5">
-              <img
-                src={settings.primaryLogo || '/logo.png'}
-                alt="Rusizi Kids Foundation Circular Gold Monogram Logo"
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
-                className="w-full h-full object-contain rounded-full"
-                referrerPolicy="no-referrer"
-                onError={(e) => handleImageError(e, FALLBACK_LOGO_URL)}
-              />
+            <div className="relative w-11 h-11 sm:w-12 sm:h-12 shrink-0 group-hover:scale-105 transition-transform duration-200">
+              {holidayActive && (
+                <svg
+                  viewBox="0 0 64 64"
+                  aria-hidden="true"
+                  className="absolute -top-3 -left-2 sm:-top-3.5 sm:-left-2.5 w-8 h-8 sm:w-9 sm:h-9 -rotate-[15deg] pointer-events-none select-none z-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+                >
+                  {/* Hat body */}
+                  <path
+                    d="M14 40 C16 20, 30 9, 49 12 C53 13, 54 19, 48 21 C41 23, 39 30, 44 38 Z"
+                    fill="#DC2626"
+                  />
+                  {/* Subtle darker fold shadow for depth */}
+                  <path
+                    d="M32 14 C38 14, 44 16, 48 20 C41 22, 38 29, 43 38 L33 38 C32 29, 31 21, 32 14 Z"
+                    fill="#B91C1C"
+                    opacity="0.7"
+                  />
+                  {/* Soft warm highlight */}
+                  <path
+                    d="M19 36 C21 24, 29 16, 39 14 C32 18, 26 26, 24 36 Z"
+                    fill="#F87171"
+                    opacity="0.45"
+                  />
+                  {/* Fluffy white pom-pom */}
+                  <circle cx="51" cy="18" r="6" fill="#F8FAFC" />
+                  <circle cx="52.5" cy="16.5" r="3" fill="#FFFFFF" />
+                  {/* Fluffy white scalloped brim trim */}
+                  <path
+                    d="M11 39 C11 35, 16 34, 19 36 C22 33, 28 33, 31 36 C34 33, 40 34, 43 36 C46 34, 50 36, 49 40 C49 44, 44 45, 41 44 C38 46, 33 45, 30 44 C27 46, 21 45, 18 44 C15 45, 11 43, 11 39 Z"
+                    fill="#FFFFFF"
+                  />
+                  <path
+                    d="M13 42 C18 44, 42 44, 47 41 C45 45, 16 45, 13 42 Z"
+                    fill="#E2E8F0"
+                  />
+                </svg>
+              )}
+              <div className="w-full h-full rounded-full overflow-hidden border border-[#D9A62E] shadow-[0_0_16px_rgba(217,166,46,0.22)] bg-[#1D120D] p-0.5">
+                <img
+                  src={settings.primaryLogo || '/logo.png'}
+                  alt="Rusizi Kids Foundation Circular Gold Monogram Logo"
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="w-full h-full object-contain rounded-full"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => handleImageError(e, FALLBACK_LOGO_URL)}
+                />
+              </div>
             </div>
             <div className="min-w-0">
               <span className="block font-display text-base sm:text-lg font-bold tracking-tight text-[#F9F5F0] group-hover:text-[#F2C14E] transition-colors whitespace-nowrap">
