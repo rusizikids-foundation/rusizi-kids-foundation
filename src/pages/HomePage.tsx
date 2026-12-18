@@ -488,7 +488,7 @@ export const HomePage: React.FC = () => {
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A89585] font-medium mb-2">
                       <span className="font-bold uppercase tracking-wider text-[#F2C14E]">
-                        {item.category}
+                        {item.badge || item.category}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1 font-mono tabular-nums">

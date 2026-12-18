@@ -517,6 +517,20 @@ export const initialChildren: ChildProfile[] = [
 
 export const initialAnnouncements: Announcement[] = [
   {
+    id: 'ann-exam-results-ny2027',
+    title: 'CONGRATULATIONS TO OUR RKF STARS & HAPPY NEW YEAR 2027! 🎓🎉',
+    badge: 'Congratulations & Happy New Year 2027',
+    description:
+      "Today, our children received their school exam results—and the entire Rusizi Kids Foundation (RKF) leadership couldn't be prouder! You proved that dedication in the classroom shines just as brightly as your talents in dance, acting, singing, fashion, and media. Congratulations to every single child! To our beloved children, parents, coaches, and global fans who stood with us throughout 2026: wishing you all a Merry Christmas and a blessed, prosperous New Year 2027! From Rusizi to the World.",
+    kinyarwandaMessage:
+      "CONGRATULATIONS BANA BACU BEZA! Ubuyobozi bwa Rusizi Kids Foundation (RKF) bwatewe ishema n'amanota meza mwabonye ku ishuri! Tubifurije mwebwe bana bacu, ababyeyi, n'abafana bacu bose Noheli Nziza n'Umwaka Mushya Muhire wa 2027.",
+    image: '/assets/aistudio/New_Recording_68_2dab5d6c.jpeg',
+    publicationDate: '2026-12-18',
+    category: 'Academic Support & Encouragement',
+    published: true,
+    featuredBanner: true,
+  },
+  {
     id: 'ann-exam-success-2026',
     title: 'Wishing Our RKF Stars the Very Best in Their Upcoming Exams!',
     description:
@@ -525,7 +539,7 @@ export const initialAnnouncements: Announcement[] = [
     publicationDate: '2026-12-08',
     category: 'Academic Support & Encouragement',
     published: true,
-    featuredBanner: true,
+    featuredBanner: false,
   },
   {
     id: 'ann-1',

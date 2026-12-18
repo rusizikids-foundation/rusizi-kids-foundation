@@ -40,7 +40,9 @@ export interface ChildProfile {
 export interface Announcement {
   id: string;
   title: string;
+  badge?: string;
   description: string;
+  kinyarwandaMessage?: string;
   image: string;
   publicationDate: string;
   category:

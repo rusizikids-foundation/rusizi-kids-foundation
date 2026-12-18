@@ -141,7 +141,7 @@ export const NewsPage: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1D120D] via-[#120B08]/35 to-transparent" />
               <span className="absolute bottom-4 left-6 text-xs font-bold uppercase tracking-widest text-[#F2C14E]">
-                {selectedAnnouncement.category}
+                {selectedAnnouncement.badge || selectedAnnouncement.category}
               </span>
               <button
                 onClick={() => setSelectedAnnouncement(null)}
@@ -176,6 +176,17 @@ export const NewsPage: React.FC = () => {
               <div className="text-sm text-[#D6C7B8] leading-relaxed whitespace-pre-line">
                 {selectedAnnouncement.description}
               </div>
+
+              {selectedAnnouncement.kinyarwandaMessage && (
+                <div className="p-4 rounded-xl bg-[#120B08]/80 border-l-4 border-[#F2C14E] border-y border-r border-[#D9A62E]/25 space-y-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F2C14E] block">
+                    Ubutumwa mu Kinyarwanda · Kinyarwanda
+                  </span>
+                  <p className="text-xs sm:text-sm font-medium text-[#F9F5F0] leading-relaxed whitespace-pre-line">
+                    {selectedAnnouncement.kinyarwandaMessage}
+                  </p>
+                </div>
+              )}
 
               <div className="pt-4 border-t border-[#D9A62E]/25 flex flex-wrap items-center justify-between gap-3">
                 <button
@@ -242,7 +253,7 @@ export const NewsPage: React.FC = () => {
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A89585] mb-2">
                       <span className="font-bold uppercase tracking-wider text-[#F2C14E]">
-                        {item.category}
+                        {item.badge || item.category}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">

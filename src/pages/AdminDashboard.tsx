@@ -2195,7 +2195,7 @@ export const AdminDashboard: React.FC = () => {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2C14E]">
-                              {ann.category}
+                              {ann.badge || ann.category}
                             </span>
                             <span className="text-xs font-mono tabular-nums text-[#A89585]">
                               · {ann.publicationDate}
@@ -4149,10 +4149,14 @@ const AnnouncementModal: React.FC<{
   onSave: (data: Omit<Announcement, 'id'>) => void;
 }> = ({ announcement, onClose, onSave }) => {
   const [title, setTitle] = useState(announcement?.title || '');
+  const [badge, setBadge] = useState(announcement?.badge || '');
   const [category, setCategory] = useState<Announcement['category']>(
     announcement?.category || 'Foundation Announcements'
   );
   const [description, setDescription] = useState(announcement?.description || '');
+  const [kinyarwandaMessage, setKinyarwandaMessage] = useState(
+    announcement?.kinyarwandaMessage || ''
+  );
   const [image, setImage] = useState(
     announcement?.image || '/assets/aistudio/New_Recording_68_2dab5d6c.jpeg'
   );
@@ -4177,6 +4181,16 @@ const AnnouncementModal: React.FC<{
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className={`${INPUT_CLASS} font-bold`}
+          />
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>Badge Label (Optional)</label>
+          <input
+            type="text"
+            value={badge}
+            onChange={(e) => setBadge(e.target.value)}
+            placeholder="e.g. Congratulations & Happy New Year 2027"
+            className={INPUT_CLASS}
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4206,11 +4220,21 @@ const AnnouncementModal: React.FC<{
         </div>
         <ImageUploadInput label="Announcement Poster / Image" value={image} onChange={setImage} />
         <div>
-          <label className={LABEL_CLASS}>Details &amp; Instructions</label>
+          <label className={LABEL_CLASS}>English Message &amp; Details</label>
           <textarea
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>Kinyarwanda Message (Optional)</label>
+          <textarea
+            rows={3}
+            value={kinyarwandaMessage}
+            onChange={(e) => setKinyarwandaMessage(e.target.value)}
+            placeholder="Optional bilingual Kinyarwanda message displayed inside the celebratory card..."
             className={INPUT_CLASS}
           />
         </div>
@@ -4247,8 +4271,10 @@ const AnnouncementModal: React.FC<{
             onClick={() =>
               onSave({
                 title,
+                badge: badge.trim() || undefined,
                 category,
                 description,
+                kinyarwandaMessage: kinyarwandaMessage.trim() || undefined,
                 image,
                 publicationDate,
                 published,
