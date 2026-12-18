@@ -297,6 +297,50 @@
 .holiday-bulb:nth-child(4n+3) { --twinkle-duration: 2.7s; --twinkle-delay: 1.4s; }
 .holiday-bulb:nth-child(4n) { --twinkle-duration: 3.4s; --twinkle-delay: 0.4s; }
 
+@keyframes holidaySantaFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-6px, -8px, 0) rotate(-1.2deg);
+  }
+}
+
+@keyframes holidaySantaWave {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(15deg);
+  }
+}
+
+@keyframes holidayGiftBadgeFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.animate-holiday-santa-float {
+  animation: holidaySantaFloat 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-holiday-santa-wave {
+  transform-box: fill-box;
+  transform-origin: 82% 85%;
+  animation: holidaySantaWave 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-holiday-gift-badge {
+  animation: holidayGiftBadgeFloat 4.2s ease-in-out 0.6s infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns,
   .animate-kenburns-alt,
@@ -309,7 +353,10 @@
   .animate-preloader-ring,
   .animate-preloader-ring-reverse,
   .animate-holiday-snow,
-  .animate-holiday-twinkle {
+  .animate-holiday-twinkle,
+  .animate-holiday-santa-float,
+  .animate-holiday-santa-wave,
+  .animate-holiday-gift-badge {
     animation: none !important;
   }
   .animate-preloader-progress {

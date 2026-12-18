@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
+import { isHolidayThemeActive } from '../utils/holidayTheme';
+import { HolidayHeroSanta } from './HolidayHeroSanta';
 
 interface ChildrenPhotoShowcaseProps {
   variant?: 'hero' | 'embedded';
@@ -75,6 +77,7 @@ export const ChildrenPhotoShowcase: React.FC<ChildrenPhotoShowcaseProps> = ({
 
   const currentSlide = slides[currentIndex] || slides[0];
   const isHero = variant === 'hero';
+  const holidayActive = isHolidayThemeActive(settings.holidayThemeMode);
 
   return (
     <div
@@ -168,6 +171,9 @@ export const ChildrenPhotoShowcase: React.FC<ChildrenPhotoShowcaseProps> = ({
           </button>
         </>
       )}
+
+      {/* Animated Festive Santa Claus ("Père Noël") Carrying Gifts Overlay */}
+      {isHero && holidayActive && <HolidayHeroSanta />}
 
       {/* Foreground Content Layer */}
       <div className="absolute inset-0 z-20 w-full h-full flex flex-col justify-between max-w-7xl mx-auto left-0 right-0 px-4 sm:px-14 lg:px-16 py-6 sm:py-10 md:py-12">
