@@ -245,6 +245,7 @@ export interface WebsiteSettings {
   primaryLogo: string;
   emblemLogo: string;
   announcementTicker?: string;
+  holidayThemeMode?: 'auto' | 'force_on' | 'force_off';
 
   // Hero Section Customization
   heroBadgeText: string;

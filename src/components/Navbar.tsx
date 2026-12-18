@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { PageId } from '../types';
-import { Menu, X, ChevronRight, Settings, LogOut, Mail } from 'lucide-react';
+import { Menu, X, ChevronRight, Settings, LogOut, Mail, Snowflake, Sparkles } from 'lucide-react';
 import { FALLBACK_LOGO_URL, handleImageError } from '../utils/imageFallback';
 import { getPathForPage } from '../utils/routing';
+import {
+  getHolidayGreeting,
+  isHolidayThemeActive,
+} from '../utils/holidayTheme';
+
+const GARLAND_BULBS = Array.from({ length: 24 }, (_, idx) => {
+  const palette = [
+    'bg-[#F2C14E] shadow-[0_0_6px_rgba(242,193,78,0.85)]',
+    'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.85)]',
+    'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]',
+    'bg-[#F9F5F0] shadow-[0_0_6px_rgba(249,245,240,0.85)]',
+  ];
+  return palette[idx % palette.length];
+});
 
 export const Navbar: React.FC = () => {
   const {
@@ -14,6 +28,8 @@ export const Navbar: React.FC = () => {
     logoutAdmin,
   } = useData();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const holidayActive = isHolidayThemeActive(settings.holidayThemeMode);
+  const holidayGreeting = getHolidayGreeting();
 
   const navLinks =
     settings.navItems && settings.navItems.length > 0
@@ -70,29 +86,50 @@ export const Navbar: React.FC = () => {
       )}
 
       {/* Top Announcement Bar */}
-      <div className="bg-[#1D120D] text-[#F9F5F0] text-[11px] sm:text-xs py-1.5 px-4 border-b border-[#D9A62E]/20">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-extrabold tracking-[0.18em] text-[#F2C14E] uppercase whitespace-nowrap shrink-0">
-              {settings.slogan}
-            </span>
-            <span className="hidden md:inline text-[#D9A62E]/50" aria-hidden="true">
-              ·
-            </span>
-            <span className="hidden md:inline text-[#D6C7B8] truncate">
-              {settings.announcementTicker ||
-                'Empowering children aged 5–17 across dance, film, music, fashion & education in Rusizi, Rwanda'}
-            </span>
+      {holidayActive ? (
+        <div className="bg-gradient-to-r from-[#1D120D] via-[#261812] to-[#1D120D] text-[#F9F5F0] text-[11px] sm:text-xs py-2 px-4 border-b border-[#D9A62E]/35">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 min-w-0">
+              <Snowflake className="w-3.5 h-3.5 text-[#F2C14E] shrink-0" aria-hidden="true" />
+              <p className="text-[#F9F5F0] font-medium leading-snug">
+                <span className="text-[#F2C14E] font-bold">{holidayGreeting}</span>
+              </p>
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0 hidden sm:inline" aria-hidden="true" />
+            </div>
+            <a
+              href={`mailto:${settings.officialEmail}`}
+              className="hidden lg:inline-flex items-center gap-1.5 text-[#D6C7B8] hover:text-[#F2C14E] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Mail className="w-3 h-3 text-[#D9A62E]" />
+              <span>{settings.officialEmail}</span>
+            </a>
           </div>
-          <a
-            href={`mailto:${settings.officialEmail}`}
-            className="hidden sm:inline-flex items-center gap-1.5 text-[#D6C7B8] hover:text-[#F2C14E] transition-colors whitespace-nowrap shrink-0"
-          >
-            <Mail className="w-3 h-3 text-[#D9A62E]" />
-            <span>{settings.officialEmail}</span>
-          </a>
         </div>
-      </div>
+      ) : (
+        <div className="bg-[#1D120D] text-[#F9F5F0] text-[11px] sm:text-xs py-1.5 px-4 border-b border-[#D9A62E]/20">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="font-extrabold tracking-[0.18em] text-[#F2C14E] uppercase whitespace-nowrap shrink-0">
+                {settings.slogan}
+              </span>
+              <span className="hidden md:inline text-[#D9A62E]/50" aria-hidden="true">
+                ·
+              </span>
+              <span className="hidden md:inline text-[#D6C7B8] truncate">
+                {settings.announcementTicker ||
+                  'Empowering children aged 5–17 across dance, film, music, fashion & education in Rusizi, Rwanda'}
+              </span>
+            </div>
+            <a
+              href={`mailto:${settings.officialEmail}`}
+              className="hidden sm:inline-flex items-center gap-1.5 text-[#D6C7B8] hover:text-[#F2C14E] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Mail className="w-3 h-3 text-[#D9A62E]" />
+              <span>{settings.officialEmail}</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Main Sticky Dark Chocolate Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -119,8 +156,11 @@ export const Navbar: React.FC = () => {
               <span className="block font-display text-base sm:text-lg font-bold tracking-tight text-[#F9F5F0] group-hover:text-[#F2C14E] transition-colors whitespace-nowrap">
                 {settings.foundationName}
               </span>
-              <span className="block text-[11px] font-medium text-[#D6C7B8] tracking-wide whitespace-nowrap">
-                {settings.abbreviation} · Rusizi, Rwanda
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#D6C7B8] tracking-wide whitespace-nowrap">
+                <span>{settings.abbreviation} · Rusizi, Rwanda</span>
+                {holidayActive && (
+                  <Snowflake className="w-3 h-3 text-[#F2C14E] shrink-0" aria-hidden="true" />
+                )}
               </span>
             </div>
           </a>
@@ -241,6 +281,22 @@ export const Navbar: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
+      )}
+      {/* Delicate Holiday Garland Lights Trim along Navbar Border */}
+      {holidayActive && (
+        <div
+          className="pointer-events-none flex items-center justify-between px-3 sm:px-6 h-2.5 bg-gradient-to-r from-[#1D120D] via-emerald-950/60 to-[#1D120D] border-t border-emerald-700/35 overflow-hidden select-none"
+          aria-hidden="true"
+        >
+          {GARLAND_BULBS.map((bulbColorClass, idx) => (
+            <span
+              key={idx}
+              className={`holiday-bulb animate-holiday-twinkle w-1.5 h-1.5 rounded-full ${bulbColorClass} ${
+                idx >= 12 ? 'hidden sm:inline-block' : ''
+              }`}
+            />
+          ))}
         </div>
       )}
     </header>

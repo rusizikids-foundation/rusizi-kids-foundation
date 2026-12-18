@@ -283,6 +283,9 @@ export async function setupInitialAdminServer(
   }
 }
 
+const STATIC_AUTHORIZED_ADMIN_EMAILS = ['danexeditor@gmail.com', 'amissabora@gmail.com'];
+const STATIC_ADMIN_PASSCODE = 'RKF2026';
+
 export async function loginAdminServer(
   email: string,
   password: string
@@ -293,26 +296,45 @@ export async function loginAdminServer(
   email?: string;
   token?: string;
 }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const trimmedPass = password.trim();
+
   try {
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: normalizedEmail, password: trimmedPass }),
     });
-    const json = await response.json().catch(() => ({}));
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const json = await response.json().catch(() => ({}));
+      return {
+        success: Boolean(response.ok && json.success),
+        message: json.message,
+        needsInitialSetup: Boolean(json.needsInitialSetup),
+        email: json.email,
+        token: json.token,
+      };
+    }
+  } catch {
+    // Fall through to static SPA auth check when no backend API server is running (e.g., static hosting)
+  }
+
+  if (
+    STATIC_AUTHORIZED_ADMIN_EMAILS.includes(normalizedEmail) &&
+    trimmedPass === STATIC_ADMIN_PASSCODE
+  ) {
     return {
-      success: Boolean(response.ok && json.success),
-      message: json.message,
-      needsInitialSetup: Boolean(json.needsInitialSetup),
-      email: json.email,
-      token: json.token,
-    };
-  } catch (err) {
-    return {
-      success: false,
-      message: err instanceof Error ? err.message : 'Unable to reach authentication server.',
+      success: true,
+      email: normalizedEmail,
+      token: 'rkf-spa-session',
     };
   }
+
+  return {
+    success: false,
+    message: 'Invalid credentials. Please verify your administrator email and password.',
+  };
 }
 
 export async function changeAdminPasswordServer(

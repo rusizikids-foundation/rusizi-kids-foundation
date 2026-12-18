@@ -9,6 +9,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { BrandPreloader } from './components/BrandPreloader';
+import { HolidaySnowfall } from './components/HolidaySnowfall';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ProgramsPage } from './pages/ProgramsPage';
@@ -98,6 +99,9 @@ const MainContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#120B08] text-[#F9F5F0] font-sans selection:bg-[#D9A62E] selection:text-[#120B08]">
       {/* Luxury Brand Preloader / Splash Screen */}
       <BrandPreloader />
+
+      {/* Seasonal Holiday Snowfall Overlay (Dec 10 – Jan 5 auto-scheduled or Admin preview) */}
+      <HolidaySnowfall />
 
       {/* Toast Notification Stack */}
       <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">

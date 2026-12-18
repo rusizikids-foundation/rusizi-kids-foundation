@@ -219,6 +219,84 @@
   will-change: width;
 }
 
+@keyframes holidaySnowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.55);
+  }
+  50% {
+    transform: translate3d(var(--flake-drift, 18px), 50vh, 0);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(calc(var(--flake-drift, 18px) * -0.6), 108vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes holidayBulbTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-holiday-snow {
+  animation: holidaySnowfall var(--flake-duration, 14s) linear var(--flake-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-holiday-twinkle {
+  animation: holidayBulbTwinkle var(--twinkle-duration, 2.8s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.holiday-flake {
+  position: absolute;
+  top: -8vh;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(249, 245, 240, 0.92) 0%, rgba(242, 193, 78, 0.35) 65%, transparent 100%);
+  box-shadow: 0 0 6px rgba(249, 245, 240, 0.35);
+}
+
+.holiday-flake:nth-child(1) { left: 4%; width: 5px; height: 5px; --flake-duration: 13s; --flake-delay: -2s; --flake-drift: 16px; --flake-opacity: 0.55; }
+.holiday-flake:nth-child(2) { left: 9%; width: 7px; height: 7px; --flake-duration: 16s; --flake-delay: -9s; --flake-drift: -18px; --flake-opacity: 0.45; }
+.holiday-flake:nth-child(3) { left: 15%; width: 4px; height: 4px; --flake-duration: 11s; --flake-delay: -4s; --flake-drift: 12px; --flake-opacity: 0.5; }
+.holiday-flake:nth-child(4) { left: 21%; width: 8px; height: 8px; --flake-duration: 18s; --flake-delay: -11s; --flake-drift: -22px; --flake-opacity: 0.42; }
+.holiday-flake:nth-child(5) { left: 27%; width: 5px; height: 5px; --flake-duration: 14s; --flake-delay: -6s; --flake-drift: 20px; --flake-opacity: 0.6; }
+.holiday-flake:nth-child(6) { left: 33%; width: 6px; height: 6px; --flake-duration: 15s; --flake-delay: -13s; --flake-drift: -14px; --flake-opacity: 0.48; }
+.holiday-flake:nth-child(7) { left: 39%; width: 4px; height: 4px; --flake-duration: 12s; --flake-delay: -3s; --flake-drift: 15px; --flake-opacity: 0.52; }
+.holiday-flake:nth-child(8) { left: 45%; width: 7px; height: 7px; --flake-duration: 17s; --flake-delay: -8s; --flake-drift: -20px; --flake-opacity: 0.44; }
+.holiday-flake:nth-child(9) { left: 52%; width: 5px; height: 5px; --flake-duration: 13.5s; --flake-delay: -10s; --flake-drift: 18px; --flake-opacity: 0.58; }
+.holiday-flake:nth-child(10) { left: 58%; width: 8px; height: 8px; --flake-duration: 19s; --flake-delay: -5s; --flake-drift: -16px; --flake-opacity: 0.4; }
+.holiday-flake:nth-child(11) { left: 64%; width: 5px; height: 5px; --flake-duration: 12.5s; --flake-delay: -7s; --flake-drift: 22px; --flake-opacity: 0.54; }
+.holiday-flake:nth-child(12) { left: 70%; width: 6px; height: 6px; --flake-duration: 15.5s; --flake-delay: -1s; --flake-drift: -15px; --flake-opacity: 0.5; }
+.holiday-flake:nth-child(13) { left: 76%; width: 4px; height: 4px; --flake-duration: 11.5s; --flake-delay: -12s; --flake-drift: 14px; --flake-opacity: 0.55; }
+.holiday-flake:nth-child(14) { left: 82%; width: 7px; height: 7px; --flake-duration: 16.5s; --flake-delay: -4.5s; --flake-drift: -19px; --flake-opacity: 0.46; }
+.holiday-flake:nth-child(15) { left: 88%; width: 5px; height: 5px; --flake-duration: 14.5s; --flake-delay: -9.5s; --flake-drift: 17px; --flake-opacity: 0.56; }
+.holiday-flake:nth-child(16) { left: 94%; width: 6px; height: 6px; --flake-duration: 17.5s; --flake-delay: -6.5s; --flake-drift: -14px; --flake-opacity: 0.45; }
+.holiday-flake:nth-child(17) { left: 12%; width: 6px; height: 6px; --flake-duration: 15s; --flake-delay: -14s; --flake-drift: 20px; --flake-opacity: 0.42; }
+.holiday-flake:nth-child(18) { left: 30%; width: 4px; height: 4px; --flake-duration: 12s; --flake-delay: -8.5s; --flake-drift: -12px; --flake-opacity: 0.5; }
+.holiday-flake:nth-child(19) { left: 49%; width: 6px; height: 6px; --flake-duration: 16s; --flake-delay: -2.5s; --flake-drift: 16px; --flake-opacity: 0.46; }
+.holiday-flake:nth-child(20) { left: 67%; width: 4px; height: 4px; --flake-duration: 13s; --flake-delay: -11.5s; --flake-drift: -18px; --flake-opacity: 0.52; }
+.holiday-flake:nth-child(21) { left: 85%; width: 7px; height: 7px; --flake-duration: 18.5s; --flake-delay: -3.5s; --flake-drift: 14px; --flake-opacity: 0.4; }
+.holiday-flake:nth-child(22) { left: 97%; width: 4px; height: 4px; --flake-duration: 12.5s; --flake-delay: -7.5s; --flake-drift: -15px; --flake-opacity: 0.48; }
+
+.holiday-bulb:nth-child(4n+1) { --twinkle-duration: 2.4s; --twinkle-delay: 0s; }
+.holiday-bulb:nth-child(4n+2) { --twinkle-duration: 3.1s; --twinkle-delay: 0.7s; }
+.holiday-bulb:nth-child(4n+3) { --twinkle-duration: 2.7s; --twinkle-delay: 1.4s; }
+.holiday-bulb:nth-child(4n) { --twinkle-duration: 3.4s; --twinkle-delay: 0.4s; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns,
   .animate-kenburns-alt,
@@ -229,7 +307,9 @@
   .animate-preloader-text,
   .animate-preloader-halo,
   .animate-preloader-ring,
-  .animate-preloader-ring-reverse {
+  .animate-preloader-ring-reverse,
+  .animate-holiday-snow,
+  .animate-holiday-twinkle {
     animation: none !important;
   }
   .animate-preloader-progress {

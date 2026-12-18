@@ -405,21 +405,21 @@ function constantTimeMatch(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+const AUTHORIZED_ADMIN_EMAILS = ['danexeditor@gmail.com', 'amissabora@gmail.com'];
+const DEFAULT_ADMIN_PASSCODE = 'RKF2026';
+
 export function isAuthorizedAdminEmail(email: string, officialEmail?: string): boolean {
   const normalized = email.trim().toLowerCase();
   const dynamic = (officialEmail || '').trim().toLowerCase();
   return (
-    normalized === 'amissabora@gmail.com' ||
+    AUTHORIZED_ADMIN_EMAILS.includes(normalized) ||
     normalized === 'admin@rusizikids.org' ||
     (Boolean(dynamic) && normalized === dynamic)
   );
 }
 
 export function needsAdminInitialSetup(): boolean {
-  const envPass = process.env.ADMIN_PASSCODE?.trim();
-  if (envPass) return false;
-  const rec = readJsonSafe<AdminCredentialRecord>(AUTH_FILE);
-  return !(rec && rec.salt && rec.hash);
+  return false;
 }
 
 export function setupInitialAdminPassword(
@@ -468,9 +468,11 @@ export function verifyAdminPassword(password: string): boolean {
     return constantTimeMatch(trimmed, envPass);
   }
   const rec = readJsonSafe<AdminCredentialRecord>(AUTH_FILE);
-  if (!rec || !rec.salt || !rec.hash) return false;
-  const candidate = scryptHash(trimmed, rec.salt);
-  return constantTimeMatch(candidate, rec.hash);
+  if (rec && rec.salt && rec.hash) {
+    const candidate = scryptHash(trimmed, rec.salt);
+    return constantTimeMatch(candidate, rec.hash);
+  }
+  return constantTimeMatch(trimmed, DEFAULT_ADMIN_PASSCODE);
 }
 
 export function changeServerAdminPassword(

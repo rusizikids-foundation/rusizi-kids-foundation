@@ -34,6 +34,7 @@ export const initialSettings: WebsiteSettings = {
   primaryLogo: '/logo.png',
   emblemLogo: '/logo.png',
   announcementTicker: 'Registration open for Youth Talent Academy 2026 · Dance, Film, Fashion & Music',
+  holidayThemeMode: 'auto',
 
   // Hero Section
   heroBadgeText: 'Rusizi, Rwanda · Talent Incubation Foundation',

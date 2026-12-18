@@ -52,8 +52,16 @@ import {
   Globe,
   Send,
   HelpCircle,
+  Snowflake,
+  Calendar,
 } from 'lucide-react';
 import { GITHUB_SYNC_CONFIG } from '../utils/cloudSync';
+import {
+  getHolidayGreeting,
+  isHolidayThemeActive,
+  isHolidayWindowActive,
+  type HolidayThemeMode,
+} from '../utils/holidayTheme';
 
 type AdminTab =
   | 'overview'
@@ -893,6 +901,98 @@ export const AdminDashboard: React.FC = () => {
                           className={INPUT_CLASS}
                         />
                       </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recurring Annual Holiday Theme (Dec 10 – Jan 5) & Admin Override */}
+                <div className={`${CARD_CLASS} space-y-5`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9A62E]/25 pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Snowflake className="w-4 h-4 text-[#F2C14E]" />
+                        <h3 className="text-base font-bold text-[#F9F5F0]">
+                          Annual Holiday Theme (Merry Christmas &amp; Happy New Year)
+                        </h3>
+                      </div>
+                      <p className="text-xs text-[#A89585]">
+                        Automatically activates every year from December 10 through January 5 (inclusive), with optional manual preview/override below.
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full border ${
+                        isHolidayThemeActive(settingsForm.holidayThemeMode)
+                          ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
+                          : 'bg-[#120B08] border-[#D9A62E]/30 text-[#D6C7B8]'
+                      }`}
+                    >
+                      <Snowflake className="w-3.5 h-3.5" />
+                      <span>
+                        {isHolidayThemeActive(settingsForm.holidayThemeMode)
+                          ? 'Holiday Theme Currently Active'
+                          : 'Holiday Theme Inactive (Standard Theme)'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {(
+                      [
+                        {
+                          mode: 'auto' as HolidayThemeMode,
+                          title: 'Automatic (Dec 10 – Jan 5)',
+                          desc: `Auto-scheduled yearly. Today's date is ${
+                            isHolidayWindowActive() ? 'inside' : 'outside'
+                          } Dec 10 – Jan 5.`,
+                        },
+                        {
+                          mode: 'force_on' as HolidayThemeMode,
+                          title: 'Preview / Force ON',
+                          desc: 'Display holiday banner, snowfall & lights immediately at any time of year.',
+                        },
+                        {
+                          mode: 'force_off' as HolidayThemeMode,
+                          title: 'Force OFF',
+                          desc: 'Keep standard RKF design even during December 10 – January 5.',
+                        },
+                      ]
+                    ).map((opt) => {
+                      const currentMode: HolidayThemeMode = settingsForm.holidayThemeMode || 'auto';
+                      const selected = currentMode === opt.mode;
+                      return (
+                        <button
+                          key={opt.mode}
+                          type="button"
+                          onClick={() => {
+                            const updated: WebsiteSettings = { ...settingsForm, holidayThemeMode: opt.mode };
+                            setSettingsForm(updated);
+                            updateSettings(updated);
+                          }}
+                          className={`p-3.5 rounded-xl border text-left transition-all space-y-1 ${
+                            selected
+                              ? 'bg-[#281912] border-[#D9A62E] ring-2 ring-[#D9A62E]/30 text-[#F9F5F0]'
+                              : 'bg-[#120B08] border-[#D9A62E]/25 hover:border-[#D9A62E]/60 text-[#D6C7B8]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#F2C14E]">{opt.title}</span>
+                            {selected && <CheckCircle2 className="w-4 h-4 text-[#F2C14E] shrink-0" />}
+                          </div>
+                          <p className="text-[11px] text-[#A89585] leading-snug">{opt.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#120B08] border border-[#D9A62E]/25 flex items-start gap-2.5 text-xs text-[#D6C7B8]">
+                    <Calendar className="w-4 h-4 text-[#F2C14E] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2C14E] block">
+                        Live Dynamic Greeting Preview
+                      </span>
+                      <p className="text-[#F9F5F0] font-medium leading-relaxed">
+                        {getHolidayGreeting()}
+                      </p>
                     </div>
                   </div>
                 </div>
