@@ -18,6 +18,12 @@ import { DonorsPartnersMarquee } from '../components/DonorsPartnersMarquee';
 import { StaffMemberCard } from '../components/StaffMemberCard';
 import { FactualFaqSection } from '../components/FactualFaqSection';
 import { ExamSuccessBanner, formatReadableDate } from '../components/ExamSuccessBanner';
+import { HomelandCompetitionBanner } from '../components/HomelandCompetitionBanner';
+import {
+  HOMELAND_ANNOUNCEMENT_ID,
+  isAnnouncementActive,
+  useAnnouncementClock,
+} from '../utils/announcementExpiry';
 import {
   FALLBACK_PHOTO_URL,
   handleImageError,
@@ -66,7 +72,10 @@ export const HomePage: React.FC = () => {
   ].slice(0, 4);
 
   const featuredChildren = children.slice(0, 4);
-  const latestAnnouncements = announcements.filter((a) => a.published).slice(0, 3);
+  const now = useAnnouncementClock(announcements);
+  const latestAnnouncements = announcements
+    .filter((a) => isAnnouncementActive(a, now))
+    .slice(0, 3);
 
   const defaultStats = [
     { id: 'stat-1', number: '120+', label: 'Children Nurtured', progress: 92 },
@@ -174,11 +183,12 @@ export const HomePage: React.FC = () => {
         )}
       </section>
 
-      {/* Prominent Celebratory School Exam Success Banner */}
+      {/* Prominent Event & Celebratory Spotlight Banners */}
       <section
-        aria-label="Academic Support and School Exam Wishes"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12"
+        aria-label="Featured Competition and Academic Support Announcements"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 space-y-6"
       >
+        <HomelandCompetitionBanner variant="home" />
         <ExamSuccessBanner variant="home" />
       </section>
 
@@ -472,13 +482,23 @@ export const HomePage: React.FC = () => {
                 key={item.id}
                 className="luxury-card bg-[#281912] rounded-xl overflow-hidden flex flex-col group"
               >
-                <div className="h-48 overflow-hidden bg-[#120B08]">
+                <div
+                  className={
+                    item.id === HOMELAND_ANNOUNCEMENT_ID
+                      ? 'h-64 sm:h-72 overflow-hidden bg-[#0B0604] flex items-center justify-center p-2'
+                      : 'h-48 overflow-hidden bg-[#120B08]'
+                  }
+                >
                   <img
                     src={item.image || FALLBACK_PHOTO_URL}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    className={
+                      item.id === HOMELAND_ANNOUNCEMENT_ID
+                        ? 'w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300'
+                        : 'w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300'
+                    }
                     referrerPolicy="no-referrer"
                     onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
                   />

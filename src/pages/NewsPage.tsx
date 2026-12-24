@@ -4,6 +4,12 @@ import { Announcement } from '../types';
 import { Calendar, ArrowRight, Share2, Search, X } from 'lucide-react';
 import { FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
 import { ExamSuccessBanner, formatReadableDate } from '../components/ExamSuccessBanner';
+import { HomelandCompetitionBanner } from '../components/HomelandCompetitionBanner';
+import {
+  HOMELAND_ANNOUNCEMENT_ID,
+  isAnnouncementActive,
+  useAnnouncementClock,
+} from '../utils/announcementExpiry';
 
 export const NewsPage: React.FC = () => {
   const { announcements, setActivePage } = useData();
@@ -27,7 +33,8 @@ export const NewsPage: React.FC = () => {
     'Completed Activities',
   ];
 
-  const publishedList = announcements.filter((a) => a.published);
+  const now = useAnnouncementClock(announcements);
+  const publishedList = announcements.filter((a) => isAnnouncementActive(a, now));
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredList = publishedList.filter((a) => {
     const matchesCat = selectedCategory === 'All' || a.category === selectedCategory;
@@ -63,11 +70,15 @@ export const NewsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Celebratory Exam Spotlight Banner */}
+      {/* Featured Competition & Celebratory Spotlight Banners */}
       <section
-        aria-label="Featured Academic Support Announcement"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10"
+        aria-label="Featured Competition and Academic Support Announcements"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6"
       >
+        <HomelandCompetitionBanner
+          variant="news"
+          onSelectAnnouncement={(item) => setSelectedAnnouncement(item)}
+        />
         <ExamSuccessBanner
           variant="news"
           onSelectAnnouncement={(item) => setSelectedAnnouncement(item)}
@@ -120,7 +131,7 @@ export const NewsPage: React.FC = () => {
       </section>
 
       {/* Announcement Detail Modal */}
-      {selectedAnnouncement && (
+      {selectedAnnouncement && isAnnouncementActive(selectedAnnouncement, now) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#120B08]/90 backdrop-blur-md animate-fade-in"
           onClick={() => setSelectedAnnouncement(null)}
@@ -129,28 +140,49 @@ export const NewsPage: React.FC = () => {
             className="bg-[#1D120D] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#D9A62E]/45"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="h-64 sm:h-72 relative bg-[#120B08]">
-              <img
-                src={selectedAnnouncement.image || FALLBACK_PHOTO_URL}
-                alt={selectedAnnouncement.title}
-                loading="eager"
-                decoding="async"
-                className="w-full h-full object-cover object-top"
-                referrerPolicy="no-referrer"
-                onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1D120D] via-[#120B08]/35 to-transparent" />
-              <span className="absolute bottom-4 left-6 text-xs font-bold uppercase tracking-widest text-[#F2C14E]">
-                {selectedAnnouncement.badge || selectedAnnouncement.category}
-              </span>
-              <button
-                onClick={() => setSelectedAnnouncement(null)}
-                className="absolute top-4 right-4 bg-[#120B08]/85 text-[#F9F5F0] border border-[#D9A62E]/40 w-9 h-9 rounded-full flex items-center justify-center hover:text-[#F2C14E] transition-colors"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
+            {selectedAnnouncement.id === HOMELAND_ANNOUNCEMENT_ID ? (
+              <div className="relative bg-[#0B0604] p-4 flex items-center justify-center border-b border-[#D9A62E]/30">
+                <img
+                  src={selectedAnnouncement.image || FALLBACK_PHOTO_URL}
+                  alt={selectedAnnouncement.title}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full max-h-[540px] object-contain rounded-lg"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
+                />
+                <button
+                  onClick={() => setSelectedAnnouncement(null)}
+                  className="absolute top-4 right-4 bg-[#120B08]/90 text-[#F9F5F0] border border-[#D9A62E]/50 w-9 h-9 rounded-full flex items-center justify-center hover:text-[#F2C14E] transition-colors"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <div className="h-64 sm:h-72 relative bg-[#120B08]">
+                <img
+                  src={selectedAnnouncement.image || FALLBACK_PHOTO_URL}
+                  alt={selectedAnnouncement.title}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1D120D] via-[#120B08]/35 to-transparent" />
+                <span className="absolute bottom-4 left-6 text-xs font-bold uppercase tracking-widest text-[#F2C14E]">
+                  {selectedAnnouncement.badge || selectedAnnouncement.category}
+                </span>
+                <button
+                  onClick={() => setSelectedAnnouncement(null)}
+                  className="absolute top-4 right-4 bg-[#120B08]/85 text-[#F9F5F0] border border-[#D9A62E]/40 w-9 h-9 rounded-full flex items-center justify-center hover:text-[#F2C14E] transition-colors"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             <div className="p-6 sm:p-8 space-y-6">
               <div>
@@ -237,13 +269,23 @@ export const NewsPage: React.FC = () => {
                 key={item.id}
                 className="luxury-card rounded-xl overflow-hidden flex flex-col group"
               >
-                <div className="h-48 overflow-hidden bg-[#281912]">
+                <div
+                  className={
+                    item.id === HOMELAND_ANNOUNCEMENT_ID
+                      ? 'h-64 sm:h-72 overflow-hidden bg-[#0B0604] flex items-center justify-center p-2'
+                      : 'h-48 overflow-hidden bg-[#281912]'
+                  }
+                >
                   <img
                     src={item.image || FALLBACK_PHOTO_URL}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    className={
+                      item.id === HOMELAND_ANNOUNCEMENT_ID
+                        ? 'w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300'
+                        : 'w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300'
+                    }
                     referrerPolicy="no-referrer"
                     onError={(e) => handleImageError(e, FALLBACK_PHOTO_URL)}
                   />

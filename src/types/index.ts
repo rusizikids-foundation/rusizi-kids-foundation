@@ -58,6 +58,7 @@ export interface Announcement {
     | 'Projects'
     | 'Completed Activities';
   eventDate?: string;
+  expiresAt?: string;
   registrationLink?: string;
   published: boolean;
   featuredBanner?: boolean;

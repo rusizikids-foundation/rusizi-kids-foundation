@@ -56,6 +56,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { GITHUB_SYNC_CONFIG } from '../utils/cloudSync';
+import { formatExpiryLabelCAT, isAnnouncementExpired } from '../utils/announcementExpiry';
 import {
   getHolidayGreeting,
   isHolidayThemeActive,
@@ -2229,6 +2230,16 @@ export const AdminDashboard: React.FC = () => {
                                 · Spotlight Banner
                               </span>
                             )}
+                            {ann.expiresAt &&
+                              (isAnnouncementExpired(ann) ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-950/70 border border-red-400/50 text-[10px] font-extrabold uppercase tracking-wider text-red-300">
+                                  Expired · Auto-Hidden
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-950/50 border border-[#D9A62E]/45 text-[10px] font-bold uppercase tracking-wider text-[#F2C14E]">
+                                  Auto-Hides: {formatExpiryLabelCAT(ann.expiresAt)}
+                                </span>
+                              ))}
                           </div>
                           <h4 className="text-xs font-bold text-[#F9F5F0] mt-1">{ann.title}</h4>
                           <p className="text-xs text-[#D6C7B8] line-clamp-2 mt-0.5">
@@ -4196,6 +4207,8 @@ const AnnouncementModal: React.FC<{
   const [publicationDate, setPublicationDate] = useState(
     announcement?.publicationDate || new Date().toISOString().slice(0, 10)
   );
+  const [eventDate, setEventDate] = useState(announcement?.eventDate || '');
+  const [expiresAt, setExpiresAt] = useState(announcement?.expiresAt || '');
   const [published, setPublished] = useState<boolean>(announcement ? announcement.published : true);
   const [featuredBanner, setFeaturedBanner] = useState<boolean>(
     Boolean(announcement?.featuredBanner)
@@ -4242,12 +4255,33 @@ const AnnouncementModal: React.FC<{
             </select>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Date</label>
+            <label className={LABEL_CLASS}>Publication Date</label>
             <input
               type="date"
               value={publicationDate}
               onChange={(e) => setPublicationDate(e.target.value)}
               className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={LABEL_CLASS}>Event Date (Optional)</label>
+            <input
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLASS}>Auto-Expire Timestamp (Optional ISO / CAT)</label>
+            <input
+              type="text"
+              value={expiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+              placeholder="e.g. 2026-12-27T00:00:00+02:00"
+              className={`${INPUT_CLASS} font-mono text-xs`}
             />
           </div>
         </div>
@@ -4310,6 +4344,8 @@ const AnnouncementModal: React.FC<{
                 kinyarwandaMessage: kinyarwandaMessage.trim() || undefined,
                 image,
                 publicationDate,
+                eventDate: eventDate.trim() || undefined,
+                expiresAt: expiresAt.trim() || undefined,
                 published,
                 featuredBanner,
               })

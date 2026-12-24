@@ -4,6 +4,11 @@ import { Announcement } from '../types';
 import { useData } from '../context/DataContext';
 import { FALLBACK_PHOTO_URL, handleImageError } from '../utils/imageFallback';
 import { isHolidayThemeActive } from '../utils/holidayTheme';
+import {
+  HOMELAND_ANNOUNCEMENT_ID,
+  isAnnouncementActive,
+  useAnnouncementClock,
+} from '../utils/announcementExpiry';
 
 interface ExamSuccessBannerProps {
   onSelectAnnouncement?: (announcement: Announcement) => void;
@@ -35,8 +40,14 @@ export const ExamSuccessBanner: React.FC<ExamSuccessBannerProps> = ({
   variant = 'home',
 }) => {
   const { announcements, setActivePage, isAdminAuthenticated, openAdminTab, settings } = useData();
+  const now = useAnnouncementClock(announcements);
 
-  const publishedBanners = announcements.filter((a) => a.published && a.featuredBanner);
+  const publishedBanners = announcements.filter(
+    (a) =>
+      a.id !== HOMELAND_ANNOUNCEMENT_ID &&
+      a.featuredBanner &&
+      isAnnouncementActive(a, now)
+  );
   const featuredPost =
     publishedBanners.find((a) => a.id === 'ann-exam-results-ny2027') || publishedBanners[0];
 

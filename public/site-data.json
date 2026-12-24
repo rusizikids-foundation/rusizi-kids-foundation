@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "publishedAt": "2026-12-24T04:48:20.899Z",
+  "publishedAt": "2026-12-24T04:57:37.019Z",
   "settings": {
     "foundationName": "Rusizi Kids Foundation",
     "abbreviation": "RKF",
@@ -433,6 +433,20 @@
   ],
   "children": [],
   "announcements": [
+    {
+      "id": "ann-homeland-experience-2026",
+      "title": "Support Rusizi Kids Foundation at the Homeland Experience Competition! 🏆🔥",
+      "badge": "Upcoming Competition • December 26, 2026",
+      "description": "Calling all RKF fans, parents, and supporters! On December 26, 2026, our talented youth will take the stage to compete in the 'Homeland Experience' competition. Come cheer for our stars, stand with us, and help us bring victory home to Rusizi! From Rusizi to the World.",
+      "kinyarwandaMessage": "Bakunzi ba Rusizi Kids Foundation (RKF), turabamenyesha ko ku itariki ya 26/12/2026 abana bacu bazitabira amarushanwa akomeye yitwa 'Homeland Experience'! Turabasaba mwese kuza kudushyigikira no kudutera ingabo mu bitugu kugira ngo twongere tubereke ubuhanga bw'abana b'i Rusizi!",
+      "image": "/assets/aistudio/image_48202fa9.png",
+      "publicationDate": "2026-12-23",
+      "eventDate": "2026-12-26",
+      "expiresAt": "2026-12-27T00:00:00+02:00",
+      "category": "Upcoming Events",
+      "published": true,
+      "featuredBanner": true
+    },
     {
       "id": "ann-exam-results-ny2027",
       "title": "CONGRATULATIONS TO OUR RKF STARS & HAPPY NEW YEAR 2027! 🎓🎉",

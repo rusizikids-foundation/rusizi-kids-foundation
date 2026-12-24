@@ -50,7 +50,15 @@ export function generateDynamicLlmsTxt(
     .map((m) => `- **${m.name}** — ${m.role}${m.bio ? `: ${m.bio}` : ''}`)
     .join('\n');
 
-  const publishedAnnouncements = (data.announcements || []).filter((a) => a.published !== false);
+  const nowMs = Date.now();
+  const publishedAnnouncements = (data.announcements || []).filter((a) => {
+    if (a.published === false) return false;
+    if (a.expiresAt) {
+      const exp = Date.parse(a.expiresAt);
+      if (!Number.isNaN(exp) && nowMs >= exp) return false;
+    }
+    return true;
+  });
   const upcomingEvents = publishedAnnouncements.filter(
     (a) => a.category === 'Upcoming Events' || Boolean(a.eventDate)
   );
@@ -347,7 +355,14 @@ export function injectDynamicSeoIntoHtml(
   };
 
   const eventsHtml = (data.announcements || [])
-    .filter((a) => a.published !== false)
+    .filter((a) => {
+      if (a.published === false) return false;
+      if (a.expiresAt) {
+        const exp = Date.parse(a.expiresAt);
+        if (!Number.isNaN(exp) && Date.now() >= exp) return false;
+      }
+      return true;
+    })
     .slice(0, 6)
     .map(
       (a) =>
