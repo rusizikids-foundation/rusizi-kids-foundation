@@ -362,7 +362,15 @@ export function syncStructuredDataJsonLd(payload: {
       addressCountry: 'RW',
     },
     email: payload.officialEmail || 'amissabora@gmail.com',
-    telephone: payload.officialPhones?.[0] || '+250798465782',
+    telephone: payload.officialPhones?.[0] || '+250 798 465 782',
+    contactPoint: (payload.officialPhones || [])
+      .filter((p) => Boolean(p && p.trim()))
+      .map((phone) => ({
+        '@type': 'ContactPoint',
+        telephone: phone.trim(),
+        contactType: 'customer support',
+        areaServed: 'RW',
+      })),
     sameAs,
   });
 }

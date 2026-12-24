@@ -344,14 +344,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!Array.isArray(merged.stats)) {
       merged.stats = initialSettings.stats;
     }
+    if (!Array.isArray(merged.officialPhones) || merged.officialPhones.length === 0) {
+      merged.officialPhones = initialSettings.officialPhones;
+    } else {
+      merged.officialPhones = merged.officialPhones
+        .map((p) => (typeof p === 'string' ? p.trim() : ''))
+        .filter(Boolean);
+    }
+    // Migrate stale cached legacy phone list if present from older browser storage
+    const hasLegacyOldNumber = merged.officialPhones.some((p) =>
+      p.replace(/\s+/g, '').includes('794228258')
+    );
+    if (hasLegacyOldNumber) {
+      merged.officialPhones = initialSettings.officialPhones;
+    }
+    if (
+      !merged.donationAirtelPhone ||
+      merged.donationAirtelPhone.replace(/\s+/g, '').includes('794228258')
+    ) {
+      merged.donationAirtelPhone = initialSettings.donationAirtelPhone;
+    }
     if (!Array.isArray(merged.aboutCoreValues)) {
       merged.aboutCoreValues = initialSettings.aboutCoreValues;
     }
     if (!Array.isArray(merged.aboutStoryParagraphs)) {
       merged.aboutStoryParagraphs = initialSettings.aboutStoryParagraphs;
-    }
-    if (!Array.isArray(merged.officialPhones)) {
-      merged.officialPhones = initialSettings.officialPhones;
     }
     if (!Array.isArray(merged.faqs)) {
       merged.faqs = initialSettings.faqs;
@@ -947,6 +964,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setHasUnpublishedChanges(true);
     try {
       localStorage.setItem(STORAGE_KEYS.HAS_UNPUBLISHED, JSON.stringify(true));
+      localStorage.setItem(STORAGE_KEYS.LAST_LOCAL_PUBLISH_AT, new Date().toISOString());
     } catch {
       // ignore
     }
@@ -1031,9 +1049,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!active) return;
           try {
             const payload = JSON.parse((evt as MessageEvent).data) as SiteDataPayload;
-            if (payload && payload.settings) {
-              applyServerSnapshot(payload);
+            if (!payload || !payload.settings) return;
+            // Do not clobber newer local edits currently saving/unpublished
+            const localHasEdits = loadStored<boolean>(STORAGE_KEYS.HAS_UNPUBLISHED, false);
+            if (localHasEdits) return;
+            const lastLocalPublishAt = (() => {
+              try {
+                return localStorage.getItem(STORAGE_KEYS.LAST_LOCAL_PUBLISH_AT);
+              } catch {
+                return null;
+              }
+            })();
+            if (lastLocalPublishAt && payload.publishedAt) {
+              const remoteTs = Date.parse(payload.publishedAt);
+              const localTs = Date.parse(lastLocalPublishAt);
+              if (!Number.isNaN(remoteTs) && !Number.isNaN(localTs) && remoteTs < localTs) {
+                return;
+              }
             }
+            applyServerSnapshot(payload);
           } catch {
             // ignore malformed event payload
           }
@@ -1126,10 +1160,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Settings
   const updateSettings = (newSettings: WebsiteSettings) => {
-    latestDataRef.current.settings = newSettings;
-    persistImmediate(STORAGE_KEYS.SETTINGS, newSettings);
-    setSettings(newSettings);
-    markLocalChangesPending();
+    const normalizedPhones = Array.isArray(newSettings.officialPhones)
+      ? newSettings.officialPhones
+          .map((p) => (typeof p === 'string' ? p.trim() : ''))
+          .filter(Boolean)
+      : initialSettings.officialPhones;
+    const cleaned: WebsiteSettings = {
+      ...newSettings,
+      officialPhones: normalizedPhones,
+    };
+    latestDataRef.current.settings = cleaned;
+    persistImmediate(STORAGE_KEYS.SETTINGS, cleaned);
+    setSettings(cleaned);
+    markLocalChangesPending(true);
     addToast(
       adminTokenRef.current
         ? 'Website settings saved & syncing to Cloud DB...'

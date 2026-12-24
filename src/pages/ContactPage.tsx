@@ -171,15 +171,17 @@ export const ContactPage: React.FC = () => {
                       Official Phone Numbers
                     </span>
                     <div className="flex flex-col gap-1 mt-0.5">
-                      {settings.officialPhones.map((phone, i) => (
-                        <a
-                          key={i}
-                          href={`tel:${phone.replace(/\s+/g, '')}`}
-                          className="text-sm font-bold font-mono tabular-nums text-[#F9F5F0] hover:text-[#F2C14E] transition-colors"
-                        >
-                          {phone}
-                        </a>
-                      ))}
+                      {(settings.officialPhones || [])
+                        .filter((p) => Boolean(p && p.trim()))
+                        .map((phone, i) => (
+                          <a
+                            key={`${phone}-${i}`}
+                            href={`tel:${phone.replace(/\s+/g, '')}`}
+                            className="text-sm font-bold font-mono tabular-nums text-[#F9F5F0] hover:text-[#F2C14E] transition-colors"
+                          >
+                            {phone}
+                          </a>
+                        ))}
                     </div>
                     <span className="text-xs text-[#A89585] mt-1 block">
                       Available Monday to Saturday: 8:00 AM – 6:00 PM CAT

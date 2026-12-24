@@ -197,11 +197,19 @@ export const AdminDashboard: React.FC = () => {
 
   // Form states for Settings & General Content
   const [settingsForm, setSettingsForm] = useState<WebsiteSettings>(settings);
+  const isSettingsDirtyRef = React.useRef(false);
 
-  // Sync settingsForm when settings change
+  // Sync settingsForm from context only when no unsaved edits are in progress
   useEffect(() => {
-    setSettingsForm(settings);
+    if (!isSettingsDirtyRef.current) {
+      setSettingsForm(settings);
+    }
   }, [settings]);
+
+  const patchSettingsForm = (next: WebsiteSettings) => {
+    isSettingsDirtyRef.current = true;
+    setSettingsForm(next);
+  };
 
   // Modals & Edit states
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
@@ -244,7 +252,16 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings(settingsForm);
+    const cleanedPhones = (settingsForm.officialPhones || [])
+      .map((p) => (typeof p === 'string' ? p.trim() : ''))
+      .filter(Boolean);
+    const nextSettings: WebsiteSettings = {
+      ...settingsForm,
+      officialPhones: cleanedPhones,
+    };
+    isSettingsDirtyRef.current = false;
+    setSettingsForm(nextSettings);
+    updateSettings(nextSettings);
   };
 
   const handlePublishLive = async () => {
@@ -2376,7 +2393,7 @@ export const AdminDashboard: React.FC = () => {
                               donationAirtelPhone: e.target.value,
                             })
                           }
-                          placeholder="+250 794 228 258"
+                          placeholder="+250 738 845 502"
                           className={`${INPUT_CLASS} font-mono`}
                         />
                       </div>
@@ -2843,9 +2860,10 @@ export const AdminDashboard: React.FC = () => {
                       onChange={(e) => {
                         const updated = [...(settingsForm.officialPhones || [])];
                         updated[0] = e.target.value;
-                        setSettingsForm({ ...settingsForm, officialPhones: updated });
+                        patchSettingsForm({ ...settingsForm, officialPhones: updated });
                       }}
-                      className={INPUT_CLASS}
+                      placeholder="+250 798 465 782"
+                      className={`${INPUT_CLASS} font-mono`}
                     />
                   </div>
                   <div>
@@ -2856,9 +2874,24 @@ export const AdminDashboard: React.FC = () => {
                       onChange={(e) => {
                         const updated = [...(settingsForm.officialPhones || [])];
                         updated[1] = e.target.value;
-                        setSettingsForm({ ...settingsForm, officialPhones: updated });
+                        patchSettingsForm({ ...settingsForm, officialPhones: updated });
                       }}
-                      className={INPUT_CLASS}
+                      placeholder="+250 794 928 953"
+                      className={`${INPUT_CLASS} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Phone Number 3</label>
+                    <input
+                      type="text"
+                      value={settingsForm.officialPhones?.[2] || ''}
+                      onChange={(e) => {
+                        const updated = [...(settingsForm.officialPhones || [])];
+                        updated[2] = e.target.value;
+                        patchSettingsForm({ ...settingsForm, officialPhones: updated });
+                      }}
+                      placeholder="+250 738 845 502"
+                      className={`${INPUT_CLASS} font-mono`}
                     />
                   </div>
                   <div className="md:col-span-2">

@@ -51,7 +51,7 @@ export const DonorsPartnersPage: React.FC = () => {
   const momoUssdCode = (settings.donationMomoUssdCode || '*182*1*1*0798465782#').trim();
   const momoTelHref = `tel:${momoUssdCode.replace(/#/g, '%23')}`;
   const momoPhone = settings.donationMomoPhone || '+250 798 465 782';
-  const airtelPhone = settings.donationAirtelPhone || '+250 794 228 258';
+  const airtelPhone = settings.donationAirtelPhone || '+250 738 845 502';
   const accountHolder = settings.donationAccountName || settings.foundationName;
 
   const hasBankDetails = Boolean(

@@ -232,15 +232,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminLogin }) => {
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#F2C14E] shrink-0 mt-1" />
                 <div className="flex flex-col gap-0.5 font-mono tabular-nums">
-                  {settings.officialPhones.map((phone, idx) => (
-                    <a
-                      key={idx}
-                      href={`tel:${phone.replace(/\s+/g, '')}`}
-                      className="font-medium text-[#F9F5F0] hover:text-[#F2C14E] transition-colors"
-                    >
-                      {phone}
-                    </a>
-                  ))}
+                  {(settings.officialPhones || [])
+                    .filter((p) => Boolean(p && p.trim()))
+                    .map((phone, idx) => (
+                      <a
+                        key={`${phone}-${idx}`}
+                        href={`tel:${phone.replace(/\s+/g, '')}`}
+                        className="font-medium text-[#F9F5F0] hover:text-[#F2C14E] transition-colors"
+                      >
+                        {phone}
+                      </a>
+                    ))}
                 </div>
               </div>
             </div>

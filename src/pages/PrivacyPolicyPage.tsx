@@ -130,7 +130,9 @@ export const PrivacyPolicyPage: React.FC = () => {
                 </a>
               </p>
               <p className="font-mono tabular-nums text-[#D6C7B8]">
-                Official Phone: {settings.officialPhones[0] || '+250 798 465 782'}
+                Official Phones:{' '}
+                {(settings.officialPhones || []).filter(Boolean).join(' · ') ||
+                  '+250 798 465 782 · +250 794 928 953 · +250 738 845 502'}
               </p>
             </div>
           </section>

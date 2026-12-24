@@ -621,9 +621,19 @@ export const HomePage: React.FC = () => {
                   >
                     {settings.officialEmail}
                   </a>
-                  <span className="text-[11px] text-[#D6C7B8] block font-mono tabular-nums">
-                    {settings.officialPhones?.[0]}
-                  </span>
+                  <div className="flex flex-col gap-0.5 mt-0.5 font-mono tabular-nums">
+                    {(settings.officialPhones || [])
+                      .filter((p) => Boolean(p && p.trim()))
+                      .map((phone, idx) => (
+                        <a
+                          key={`${phone}-${idx}`}
+                          href={`tel:${phone.replace(/\s+/g, '')}`}
+                          className="text-[11px] text-[#D6C7B8] hover:text-[#F2C14E] transition-colors"
+                        >
+                          {phone}
+                        </a>
+                      ))}
+                  </div>
                 </div>
               </div>
             </div>

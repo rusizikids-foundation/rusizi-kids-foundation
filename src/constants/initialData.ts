@@ -22,7 +22,7 @@ export const initialSettings: WebsiteSettings = {
     'Founded on July 12, 2025, to protect vulnerable children during school holidays and nurture the talents of youth aged 5–17 toward a dignified life and quality education.',
   location: 'Rusizi District, Western Province, Rwanda',
   officialEmail: 'amissabora@gmail.com',
-  officialPhones: ['+250 798 465 782', '+250 794 228 258'],
+  officialPhones: ['+250 798 465 782', '+250 794 928 953', '+250 738 845 502'],
   socialLinks: {
     tikTok: 'https://www.tiktok.com/@rusizikidsfoundation',
     youTube: 'https://www.youtube.com/@RUSIZIKIDSNEWGENERATIONDANCE',
@@ -126,7 +126,7 @@ export const initialSettings: WebsiteSettings = {
       id: 'faq-5',
       question: 'Does RKF have corporate sponsors yet, and how can supporters partner with us?',
       answer:
-        'RKF is currently a grassroots, community-driven initiative without major external corporate sponsors yet, warmly welcoming global donors, partners, and supporters to join the mission. Contact Founder & President Lili Shine (Uwase Mandela) and the RKF leadership team at amissabora@gmail.com or +250 798 465 782 / +250 794 228 258, or support directly via MTN MoMo (*182*1*1*0798465782#) and Airtel Money (+250 794 228 258).',
+        'RKF is currently a grassroots, community-driven initiative without major external corporate sponsors yet, warmly welcoming global donors, partners, and supporters to join the mission. Contact Founder & President Lili Shine (Uwase Mandela) and the RKF leadership team at amissabora@gmail.com or +250 798 465 782 / +250 794 928 953 / +250 738 845 502, or support directly via MTN MoMo (*182*1*1*0798465782#) and Airtel Money (+250 738 845 502).',
     },
   ],
 
@@ -168,7 +168,7 @@ export const initialSettings: WebsiteSettings = {
   // Donation & Payment Methods
   donationMomoUssdCode: '*182*1*1*0798465782#',
   donationMomoPhone: '+250 798 465 782',
-  donationAirtelPhone: '+250 794 228 258',
+  donationAirtelPhone: '+250 738 845 502',
   donationAccountName: 'Rusizi Kids Foundation',
   donationBankName: '',
   donationBankAccountNumber: '',

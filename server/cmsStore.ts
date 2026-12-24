@@ -117,6 +117,8 @@ export function normalizePayload(raw: Partial<SiteDataPayload> | null | undefine
         : defaults.settings.aboutStoryParagraphs,
       officialPhones: Array.isArray(rawSettings.officialPhones)
         ? rawSettings.officialPhones
+            .map((p) => (typeof p === 'string' ? p.trim() : ''))
+            .filter(Boolean)
         : defaults.settings.officialPhones,
       faqs: Array.isArray(rawSettings.faqs) ? rawSettings.faqs : defaults.settings.faqs,
     },

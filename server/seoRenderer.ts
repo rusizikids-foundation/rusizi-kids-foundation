@@ -157,9 +157,9 @@ ${partnerLines ? `### Strategic & Community Partners\n${partnerLines}\n` : ''}
 ## Official Contact & Support Channels
 
 - **Official Email:** ${s.officialEmail}
-- **Official Phone / WhatsApp:** ${(s.officialPhones || []).join(' | ')}
+- **Official Phone / WhatsApp:** ${(s.officialPhones || []).filter(Boolean).join(' | ')}
 - **MTN MoMo Support:** ${s.donationMomoUssdCode || '*182*1*1*0798465782#'} (${s.donationMomoPhone || '+250 798 465 782'})
-- **Airtel Money Support:** ${s.donationAirtelPhone || '+250 794 228 258'}
+- **Airtel Money Support:** ${s.donationAirtelPhone || '+250 738 845 502'}
 - **Parents WhatsApp Group (Ages 5–17):** ${s.registrationWhatsAppUrl || 'https://chat.whatsapp.com/FMzmMgtxMQmGj6ziAeVhMg'}
 - **General & Youth (18+) WhatsApp Group:** ${s.socialLinks?.whatsAppGroup || 'https://chat.whatsapp.com/FysXKjXF5GG3eW5kSPy044'}
 - **Social Channels:** YouTube (${s.socialLinks?.youTube}), TikTok (${s.socialLinks?.tikTok}), Instagram (${s.socialLinks?.instagram}), Facebook (${s.socialLinks?.facebook}), LinkedIn (${s.socialLinks?.linkedIn})
@@ -294,7 +294,15 @@ export function injectDynamicSeoIntoHtml(
       addressCountry: 'RW',
     },
     email: s.officialEmail,
-    telephone: s.officialPhones?.[0] || '+250798465782',
+    telephone: s.officialPhones?.[0] || '+250 798 465 782',
+    contactPoint: (s.officialPhones || [])
+      .filter((p) => Boolean(p && p.trim()))
+      .map((phone) => ({
+        '@type': 'ContactPoint',
+        telephone: phone.trim(),
+        contactType: 'customer support',
+        areaServed: 'RW',
+      })),
     sameAs: [
       s.socialLinks?.tikTok,
       s.socialLinks?.youTube,

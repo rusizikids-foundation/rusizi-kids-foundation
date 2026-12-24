@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "publishedAt": "2026-12-18T14:24:10.270Z",
+  "publishedAt": "2026-12-24T04:48:20.899Z",
   "settings": {
     "foundationName": "Rusizi Kids Foundation",
     "abbreviation": "RKF",
@@ -12,7 +12,8 @@
     "officialEmail": "amissabora@gmail.com",
     "officialPhones": [
       "+250 798 465 782",
-      "+250 794 228 258"
+      "+250 794 928 953",
+      "+250 738 845 502"
     ],
     "socialLinks": {
       "tikTok": "https://www.tiktok.com/@rusizikidsfoundation",
@@ -157,7 +158,7 @@
     "adultWhatsAppButtonText": "Join RKF General & Youth Community WhatsApp Group",
     "donationMomoUssdCode": "*182*1*1*0798465782#",
     "donationMomoPhone": "+250 798 465 782",
-    "donationAirtelPhone": "+250 794 228 258",
+    "donationAirtelPhone": "+250 738 845 502",
     "donationAccountName": "Rusizi Kids Foundation",
     "donationBankName": "",
     "donationBankAccountNumber": "",
@@ -187,7 +188,7 @@
       {
         "id": "faq-5",
         "question": "Does RKF have corporate sponsors yet, and how can supporters partner with us?",
-        "answer": "RKF is currently a grassroots, community-driven initiative without major external corporate sponsors yet, warmly welcoming global donors, partners, and supporters to join the mission. Contact Founder & President Lili Shine (Uwase Mandela) and the RKF leadership team at amissabora@gmail.com or +250 798 465 782 / +250 794 228 258, or support directly via MTN MoMo (*182*1*1*0798465782#) and Airtel Money (+250 794 228 258)."
+        "answer": "RKF is currently a grassroots, community-driven initiative without major external corporate sponsors yet, warmly welcoming global donors, partners, and supporters to join the mission. Contact Founder & President Lili Shine (Uwase Mandela) and the RKF leadership team at amissabora@gmail.com or +250 798 465 782 / +250 794 928 953 / +250 738 845 502, or support directly via MTN MoMo (*182*1*1*0798465782#) and Airtel Money (+250 738 845 502)."
       }
     ]
   },

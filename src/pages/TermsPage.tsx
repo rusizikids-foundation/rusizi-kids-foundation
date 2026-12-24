@@ -87,9 +87,10 @@ export const TermsPage: React.FC = () => {
             <div className="p-4 rounded-xl bg-[#281912] border border-[#D9A62E]/30 text-xs sm:text-sm text-[#F9F5F0] font-medium space-y-1">
               <p className="font-bold text-[#F2C14E]">Executive Director · {settings.foundationName}</p>
               <p className="text-[#D6C7B8]">
-                Email: {settings.officialEmail} · Phone:{' '}
+                Email: {settings.officialEmail} · Phones:{' '}
                 <span className="font-mono tabular-nums text-[#F9F5F0]">
-                  {settings.officialPhones[0] || '+250 798 465 782'}
+                  {(settings.officialPhones || []).filter(Boolean).join(' · ') ||
+                    '+250 798 465 782 · +250 794 928 953 · +250 738 845 502'}
                 </span>
               </p>
             </div>
