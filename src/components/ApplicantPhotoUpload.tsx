@@ -72,7 +72,7 @@ export const ApplicantPhotoUpload: React.FC<ApplicantPhotoUploadProps> = ({
   value,
   onChange,
   label = 'Upload Photo of Child / Applicant',
-  helperText = 'Optional portrait photo (JPG, PNG, or WebP). Automatically optimized for fast upload.',
+  helperText = 'Optional — RKF media team will take your official photo at the foundation.',
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);

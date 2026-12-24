@@ -23,6 +23,18 @@ const KINYARWANDA_CONFIRMATION =
   'Murakoze! Ubusabe bwanyu bwoherejwe mu buyobozi bwa Rusizi Kids Foundation (RKF). Nimwemererwa muzahita mubona ubutumwa bwa SMS.';
 const ENGLISH_CONFIRMATION =
   'Thank you! Your registration has been sent to RKF Leadership. You will receive an SMS once approved.';
+const REQUIRED_FIELDS_ERROR =
+  'Nyamuneka uzuza imyirondoro yose isabwa mbere yo kohereza. / Please fill in all required fields before submitting.';
+const PHOTO_OPTIONAL_HELPER =
+  'Optional — RKF media team will take your official photo at the foundation.';
+
+const BASE_INPUT_CLASS =
+  'w-full px-3.5 py-2.5 rounded-lg border bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 transition-colors';
+const VALID_INPUT_BORDER = 'border-[#D9A62E]/30 focus:ring-[#D9A62E]';
+const ERROR_INPUT_BORDER = 'border-red-500 ring-1 ring-red-500/40 bg-red-950/20 focus:ring-red-400';
+
+const isValidRwandaNid = (value: string) => /^\d{16}$/.test(value.replace(/\s+/g, ''));
+const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 interface ConfirmationState {
   option: RegistrationOption;
@@ -55,6 +67,7 @@ export const JoinPage: React.FC = () => {
   });
   const [submittedChildOption, setSubmittedChildOption] = useState<'guardian' | 'self_unaccompanied' | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
+  const [childAttempted, setChildAttempted] = useState(false);
   const [isSubmittingChild, setIsSubmittingChild] = useState(false);
 
   // Youth / Adult (18+) Membership State (Option C)
@@ -78,6 +91,7 @@ export const JoinPage: React.FC = () => {
   });
   const [adultSubmitted, setAdultSubmitted] = useState(false);
   const [adultError, setAdultError] = useState<string | null>(null);
+  const [adultAttempted, setAdultAttempted] = useState(false);
   const [isSubmittingAdult, setIsSubmittingAdult] = useState(false);
 
   // Shared Post-Submission Confirmation Modal
@@ -162,7 +176,9 @@ export const JoinPage: React.FC = () => {
   const handleSelectOption = (option: RegistrationOption) => {
     setActiveOption(option);
     setChildError(null);
+    setChildAttempted(false);
     setAdultError(null);
+    setAdultAttempted(false);
     if (option === 'self_unaccompanied') {
       setChildForm((prev) => ({
         ...prev,
@@ -193,55 +209,96 @@ export const JoinPage: React.FC = () => {
     });
   };
 
+  const isSelfReg = activeOption === 'self_unaccompanied';
+
+  // Live mandatory validation maps (photo is strictly the ONLY optional field)
+  const childFieldErrors = {
+    childName: !childForm.childName.trim(),
+    gender: !childForm.gender.trim(),
+    age:
+      !Number.isFinite(childForm.age) ||
+      (isSelfReg
+        ? childForm.age < 12 || childForm.age > 17
+        : childForm.age < 5 || childForm.age > 17),
+    address: !childForm.address.trim(),
+    schoolStatus: !childForm.schoolStatus.trim(),
+    school: !childForm.school.trim(),
+    classLevel: !childForm.classLevel.trim(),
+    guardianName: !childForm.guardianName.trim(),
+    caregiverPhone: !childForm.caregiverPhone.trim(),
+    caregiverRelation: !childForm.caregiverRelation.trim(),
+    caregiverIdNumber: isSelfReg
+      ? !childForm.caregiverIdNumber.trim()
+      : !isValidRwandaNid(childForm.caregiverIdNumber),
+    fatherName: !childForm.fatherName.trim(),
+    motherName: !childForm.motherName.trim(),
+    activitiesInterest: childForm.activitiesInterest.length === 0,
+    parentConsent: !childForm.parentConsent,
+  };
+
+  const isChildFormValid = !Object.values(childFieldErrors).some(Boolean);
+
+  const adultFieldErrors = {
+    applicantName: !adultForm.applicantName.trim(),
+    gender: !adultForm.gender.trim(),
+    age: !Number.isFinite(adultForm.age) || adultForm.age < 18 || adultForm.age > 99,
+    province: !adultForm.province.trim(),
+    district: !adultForm.district.trim(),
+    address: !adultForm.address.trim(),
+    idNumber: !adultForm.idNumber.trim(),
+    email: !adultForm.email.trim() || !isValidEmail(adultForm.email),
+    phone: !adultForm.phone.trim(),
+    membershipCategory: !adultForm.membershipCategory.trim(),
+    motivation: !adultForm.motivation.trim(),
+  };
+
+  const isAdultFormValid = !Object.values(adultFieldErrors).some(Boolean);
+
+  const getChildInputClass = (field: keyof typeof childFieldErrors, extra = '') =>
+    `${BASE_INPUT_CLASS} ${childAttempted && childFieldErrors[field] ? ERROR_INPUT_BORDER : VALID_INPUT_BORDER} ${extra}`.trim();
+
+  const getAdultInputClass = (field: keyof typeof adultFieldErrors, extra = '') =>
+    `${BASE_INPUT_CLASS} ${adultAttempted && adultFieldErrors[field] ? ERROR_INPUT_BORDER : VALID_INPUT_BORDER} ${extra}`.trim();
+
   const handleChildSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setChildAttempted(true);
     setChildError(null);
     const isSelfUnaccompanied = activeOption === 'self_unaccompanied';
 
     if (childForm.age >= 18) {
       setChildError(
-        'Applicants aged 18 or older should use Option (c) "Youth / Adult (18+ / General Community Member)" above so you are routed to the General & Youth Community WhatsApp Group.'
+        `${REQUIRED_FIELDS_ERROR} Applicants aged 18 or older should use Option (c) "Youth / Adult (18+ / General Community Member)" above.`
       );
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
-    if (isSelfUnaccompanied) {
-      if (childForm.age < 12 || childForm.age > 17) {
-        setChildError(
-          'Self-registration is available for youth aged 12–17. Children aged 5–11 should be registered by a parent, relative, or caregiver using Option (a).'
-        );
-        return;
-      }
-    } else if (childForm.age < 5 || childForm.age > 17) {
-      setChildError('Child age must be between 5 and 17 years old.');
-      return;
-    }
-
-    if (!childForm.address.trim()) {
-      setChildError('Please enter the child/youth residence address (Sector, Cell, or Village).');
-      return;
-    }
-
-    if (!childForm.caregiverPhone.trim()) {
+    if (isSelfUnaccompanied && (childForm.age < 12 || childForm.age > 17)) {
       setChildError(
-        isSelfUnaccompanied
-          ? 'Please provide your phone number or a trusted contact’s phone number so our Welfare Team can reach you.'
-          : 'Please provide a parent, guardian, or caregiver phone number.'
+        `${REQUIRED_FIELDS_ERROR} Self-registration is available for youth aged 12–17. Children aged 5–11 should be registered by a parent or caregiver using Option (a).`
       );
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
-    if (!childForm.parentConsent) {
+    if (!isSelfUnaccompanied && (childForm.age < 5 || childForm.age > 17)) {
+      setChildError(`${REQUIRED_FIELDS_ERROR} Child age must be between 5 and 17 years old.`);
+      window.scrollTo({ top: 320, behavior: 'smooth' });
+      return;
+    }
+
+    if (!isSelfUnaccompanied && childForm.caregiverIdNumber.trim() && !isValidRwandaNid(childForm.caregiverIdNumber)) {
       setChildError(
-        isSelfUnaccompanied
-          ? 'Please tick the youth safeguarding & welfare pledge to submit your registration.'
-          : 'Parent, guardian, or caregiver consent is required to enroll a child.'
+        `${REQUIRED_FIELDS_ERROR} Caregiver National ID Number must be exactly 16 digits.`
       );
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
-    if (childForm.activitiesInterest.length === 0) {
-      setChildError('Please select at least one talent or activity of interest.');
+    if (!isChildFormValid) {
+      setChildError(REQUIRED_FIELDS_ERROR);
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
@@ -299,6 +356,7 @@ export const JoinPage: React.FC = () => {
         age: submittedAge,
         name: submittedName,
       });
+      setChildAttempted(false);
       setChildForm({
         childName: '',
         gender: 'Female',
@@ -333,17 +391,26 @@ export const JoinPage: React.FC = () => {
 
   const handleAdultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAdultAttempted(true);
     setAdultError(null);
 
     if (adultForm.age < 18) {
       setAdultError(
-        'Applicants aged 17 or under can register using Option (a) with a parent/guardian/caregiver, or Option (b) if aged 12–17 with no parent/guardian available.'
+        `${REQUIRED_FIELDS_ERROR} Applicants aged 17 or under should use Option (a) or Option (b).`
       );
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
-    if (!adultForm.address.trim()) {
-      setAdultError('Please provide your Sector / Cell / Street address.');
+    if (adultForm.email.trim() && !isValidEmail(adultForm.email)) {
+      setAdultError(`${REQUIRED_FIELDS_ERROR} Please enter a valid email address.`);
+      window.scrollTo({ top: 320, behavior: 'smooth' });
+      return;
+    }
+
+    if (!isAdultFormValid) {
+      setAdultError(REQUIRED_FIELDS_ERROR);
+      window.scrollTo({ top: 320, behavior: 'smooth' });
       return;
     }
 
@@ -385,6 +452,7 @@ export const JoinPage: React.FC = () => {
         age: submittedAge,
         name: submittedName,
       });
+      setAdultAttempted(false);
       setAdultForm({
         applicantName: '',
         gender: 'Female',
@@ -416,8 +484,6 @@ export const JoinPage: React.FC = () => {
   const activeModalConfig = confirmationModal
     ? getWhatsAppConfig(confirmationModal.option)
     : null;
-
-  const isSelfReg = activeOption === 'self_unaccompanied';
 
   return (
     <div className="bg-[#120B08] text-[#F9F5F0] pb-20">
@@ -588,8 +654,8 @@ export const JoinPage: React.FC = () => {
               </h2>
               <p className="text-xs sm:text-sm text-[#D6C7B8] leading-relaxed">
                 {isSelfReg
-                  ? 'You are warmly welcome at Rusizi Kids Foundation even if you do not have parents or a guardian available. Parent/guardian names are optional, and our Welfare & Safeguarding Team will personally follow up to support you.'
-                  : 'Every child is welcome—including children living with a single parent, relatives (aunt, uncle, grandparent), or any caregiver/guardian. Participation in RKF talent academies is 100% free of charge.'}
+                  ? 'You are warmly welcome at Rusizi Kids Foundation even if you do not have parents or a guardian available. Please fill in every required field below (type "N/A" or "None" if a school or parent name does not apply), and our Welfare & Safeguarding Team will personally follow up to support you.'
+                  : 'Every child is welcome—including children living with a single parent, relatives (aunt, uncle, grandparent), or any caregiver/guardian. All fields below are required except the photo upload. Participation in RKF talent academies is 100% free of charge.'}
               </p>
             </div>
 
@@ -670,7 +736,7 @@ export const JoinPage: React.FC = () => {
                         Safe &amp; Compassionate Support for Orphans &amp; Unaccompanied Youth
                       </span>
                       <p className="text-[#D6C7B8] leading-relaxed">
-                        Parent and guardian fields below are completely optional. You may enter your own phone number or a trusted friend, teacher, or community contact’s number. Your registration will automatically be flagged for our Welfare Team to welcome and support you.
+                        Every field below is required so our Welfare Team can safely support you. If a parent name, school, or ID number does not apply, simply type &ldquo;N/A&rdquo; or &ldquo;None&rdquo;. Only the photo upload is optional.
                       </p>
                     </div>
                   </div>
@@ -711,7 +777,7 @@ export const JoinPage: React.FC = () => {
                   </div>
                 )}
 
-                <form onSubmit={handleChildSubmit} className="space-y-6">
+                <form onSubmit={handleChildSubmit} noValidate className="space-y-6">
                   {/* 1. Child / Youth Details */}
                   <div className="space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
@@ -725,11 +791,15 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="text"
                           required
+                          aria-invalid={childAttempted && childFieldErrors.childName}
                           value={childForm.childName}
                           onChange={(e) => setChildForm({ ...childForm, childName: e.target.value })}
                           placeholder="e.g. Mugisha Kevin"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('childName')}
                         />
+                        {childAttempted && childFieldErrors.childName && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -737,9 +807,10 @@ export const JoinPage: React.FC = () => {
                         </label>
                         <select
                           required
+                          aria-invalid={childAttempted && childFieldErrors.gender}
                           value={childForm.gender}
                           onChange={(e) => setChildForm({ ...childForm, gender: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('gender')}
                         >
                           <option value="Female">Female</option>
                           <option value="Male">Male</option>
@@ -754,12 +825,18 @@ export const JoinPage: React.FC = () => {
                           required
                           min={isSelfReg ? 12 : 5}
                           max={17}
+                          aria-invalid={childAttempted && childFieldErrors.age}
                           value={childForm.age}
                           onChange={(e) =>
                             setChildForm({ ...childForm, age: parseInt(e.target.value) || 0 })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('age', 'font-mono tabular-nums')}
                         />
+                        {childAttempted && childFieldErrors.age && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Age must be {isSelfReg ? '12–17' : '5–17'}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -771,11 +848,15 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="text"
                           required
+                          aria-invalid={childAttempted && childFieldErrors.address}
                           value={childForm.address}
                           onChange={(e) => setChildForm({ ...childForm, address: e.target.value })}
                           placeholder="e.g. Kamembe Sector, Rusizi District"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('address')}
                         />
+                        {childAttempted && childFieldErrors.address && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -783,11 +864,12 @@ export const JoinPage: React.FC = () => {
                         </label>
                         <select
                           required
+                          aria-invalid={childAttempted && childFieldErrors.schoolStatus}
                           value={childForm.schoolStatus}
                           onChange={(e) =>
                             setChildForm({ ...childForm, schoolStatus: e.target.value })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('schoolStatus')}
                         >
                           <option value="In School">In School (Currently Attending)</option>
                           <option value="Out of School">Out of School (Needs Support)</option>
@@ -801,38 +883,60 @@ export const JoinPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          School Attending (Optional if not currently in school)
+                          School Attending *
                         </label>
                         <input
                           type="text"
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.school}
                           value={childForm.school}
                           onChange={(e) => setChildForm({ ...childForm, school: e.target.value })}
-                          placeholder="e.g. GS Rusizi / EP Kamembe (or leave blank)"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          placeholder='e.g. GS Rusizi (or type "None" / "N/A" if out of school)'
+                          className={getChildInputClass('school')}
                         />
+                        {childAttempted && childFieldErrors.school ? (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Required — type &ldquo;None&rdquo; or &ldquo;N/A&rdquo; if out of school
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#A89585]">
+                            If out of school, type &ldquo;None&rdquo; or &ldquo;N/A&rdquo;.
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Class / Level (Optional)
+                          Class / Level *
                         </label>
                         <input
                           type="text"
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.classLevel}
                           value={childForm.classLevel}
                           onChange={(e) =>
                             setChildForm({ ...childForm, classLevel: e.target.value })
                           }
-                          placeholder="e.g. Primary 5 / Senior 2"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          placeholder='e.g. Primary 5 / Senior 2 (or type "None" / "N/A")'
+                          className={getChildInputClass('classLevel')}
                         />
+                        {childAttempted && childFieldErrors.classLevel ? (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Required — type &ldquo;None&rdquo; or &ldquo;N/A&rdquo; if out of school
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#A89585]">
+                            If out of school, type &ldquo;None&rdquo; or &ldquo;N/A&rdquo;.
+                          </p>
+                        )}
                       </div>
                     </div>
 
-                    {/* Photo Upload Field */}
+                    {/* Photo Upload Field (ONLY optional field) */}
                     <ApplicantPhotoUpload
                       value={childForm.photo}
                       onChange={(photo) => setChildForm((prev) => ({ ...prev, photo }))}
                       label="Upload Photo of Child / Applicant"
-                      helperText="Accepts JPG, PNG, or WebP. Previewed immediately and compressed automatically for fast upload."
+                      helperText={PHOTO_OPTIONAL_HELPER}
                     />
                   </div>
 
@@ -841,36 +945,40 @@ export const JoinPage: React.FC = () => {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
                       2.{' '}
                       {isSelfReg
-                        ? 'Your Contact & Optional Family / Trusted Contact'
+                        ? 'Your Contact & Family / Trusted Contact'
                         : 'Parent, Guardian, or Caregiver Information'}
                     </h3>
-                    {!isSelfReg && (
-                      <p className="text-xs text-[#A89585]">
-                        Includes single parents, aunts/uncles, grandparents, siblings, or any legal guardian/caregiver. Leave Father’s or Mother’s name blank if not applicable.
-                      </p>
-                    )}
+                    <p className="text-xs text-[#A89585]">
+                      {isSelfReg
+                        ? 'All fields below are required. Enter your own phone or a trusted contact’s phone. Type "N/A" if a parent or guardian name does not apply.'
+                        : 'Includes single parents, aunts/uncles, grandparents, siblings, or any legal guardian/caregiver. If Father’s or Mother’s name is not applicable, type "N/A".'}
+                    </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
                           {isSelfReg
-                            ? 'Trusted Contact / Guardian Name (Optional)'
+                            ? 'Trusted Contact / Guardian Name *'
                             : 'Parent, Guardian, or Caregiver Name *'}
                         </label>
                         <input
                           type="text"
-                          required={!isSelfReg}
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.guardianName}
                           value={childForm.guardianName}
                           onChange={(e) =>
                             setChildForm({ ...childForm, guardianName: e.target.value })
                           }
                           placeholder={
                             isSelfReg
-                              ? 'Optional trusted neighbor, teacher, or relative'
+                              ? 'Trusted contact name (or type "N/A")'
                               : 'Full name of parent, relative, or caregiver'
                           }
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('guardianName')}
                         />
+                        {childAttempted && childFieldErrors.guardianName && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
 
                       <div>
@@ -882,13 +990,17 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="tel"
                           required
+                          aria-invalid={childAttempted && childFieldErrors.caregiverPhone}
                           value={childForm.caregiverPhone}
                           onChange={(e) =>
                             setChildForm({ ...childForm, caregiverPhone: e.target.value })
                           }
                           placeholder="+250 788 000 000"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getChildInputClass('caregiverPhone')}
                         />
+                        {childAttempted && childFieldErrors.caregiverPhone && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                     </div>
 
@@ -899,11 +1011,13 @@ export const JoinPage: React.FC = () => {
                             Relationship to Child *
                           </label>
                           <select
+                            required
+                            aria-invalid={childAttempted && childFieldErrors.caregiverRelation}
                             value={childForm.caregiverRelation}
                             onChange={(e) =>
                               setChildForm({ ...childForm, caregiverRelation: e.target.value })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                            className={getChildInputClass('caregiverRelation')}
                           >
                             <option value="Parent (Mother or Father)">
                               Parent (Mother or Father)
@@ -921,66 +1035,106 @@ export const JoinPage: React.FC = () => {
                       ) : (
                         <div>
                           <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                            Trusted Contact Relationship (Optional)
+                            Trusted Contact Relationship *
                           </label>
                           <input
                             type="text"
+                            required
+                            aria-invalid={childAttempted && childFieldErrors.caregiverRelation}
                             value={childForm.caregiverRelation}
                             onChange={(e) =>
                               setChildForm({ ...childForm, caregiverRelation: e.target.value })
                             }
                             placeholder="e.g. Self, Neighbor, Teacher, Elder Sibling"
-                            className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                            className={getChildInputClass('caregiverRelation')}
                           />
+                          {childAttempted && childFieldErrors.caregiverRelation && (
+                            <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                          )}
                         </div>
                       )}
 
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
                           {isSelfReg
-                            ? 'National ID / Student Card (Optional)'
-                            : 'Caregiver National ID Number (Optional)'}
+                            ? 'National ID / Student Card (16 digits or N/A) *'
+                            : 'Caregiver National ID Number (16 digits) *'}
                         </label>
                         <input
                           type="text"
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.caregiverIdNumber}
                           value={childForm.caregiverIdNumber}
                           onChange={(e) =>
                             setChildForm({ ...childForm, caregiverIdNumber: e.target.value })
                           }
-                          placeholder="16-digit Rwandan NID (if available)"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          placeholder={
+                            isSelfReg
+                              ? '16-digit NID / Student Card (or type "N/A")'
+                              : 'Enter 16-digit Rwandan NID'
+                          }
+                          className={getChildInputClass('caregiverIdNumber', 'font-mono tabular-nums')}
                         />
+                        {childAttempted && childFieldErrors.caregiverIdNumber && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            {isSelfReg
+                              ? 'Required — type "N/A" if not yet issued'
+                              : 'Required — must be exactly 16 digits'}
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Father’s Name (Optional)
+                          Father’s Name *
                         </label>
                         <input
                           type="text"
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.fatherName}
                           value={childForm.fatherName}
                           onChange={(e) =>
                             setChildForm({ ...childForm, fatherName: e.target.value })
                           }
-                          placeholder="Leave blank if not applicable"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          placeholder='Full name (or type "N/A" if not applicable)'
+                          className={getChildInputClass('fatherName')}
                         />
+                        {childAttempted && childFieldErrors.fatherName ? (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Required — type &ldquo;N/A&rdquo; if not applicable
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#A89585]">
+                            If not applicable, type &ldquo;N/A&rdquo;.
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
-                          Mother’s Name (Optional)
+                          Mother’s Name *
                         </label>
                         <input
                           type="text"
+                          required
+                          aria-invalid={childAttempted && childFieldErrors.motherName}
                           value={childForm.motherName}
                           onChange={(e) =>
                             setChildForm({ ...childForm, motherName: e.target.value })
                           }
-                          placeholder="Leave blank if not applicable"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          placeholder='Full name (or type "N/A" if not applicable)'
+                          className={getChildInputClass('motherName')}
                         />
+                        {childAttempted && childFieldErrors.motherName ? (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Required — type &ldquo;N/A&rdquo; if not applicable
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#A89585]">
+                            If not applicable, type &ldquo;N/A&rdquo;.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -988,22 +1142,32 @@ export const JoinPage: React.FC = () => {
                   {/* 3. Activities of Interest */}
                   <div className="space-y-4 pt-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
-                      3. Activities &amp; Talents in the Foundation
+                      3. Activities &amp; Talents in the Foundation *
                     </h3>
                     <p className="text-xs text-[#D6C7B8]">
-                      Select all talent programs {isSelfReg ? 'you wish' : 'the child wishes'} to participate in:
+                      Select at least one talent program {isSelfReg ? 'you wish' : 'the child wishes'} to participate in:
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div
+                      className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2 rounded-xl border transition-colors ${
+                        childAttempted && childFieldErrors.activitiesInterest
+                          ? 'border-red-500 bg-red-950/20'
+                          : 'border-transparent'
+                      }`}
+                    >
                       {availableActivities.map((act) => {
                         const isSelected = childForm.activitiesInterest.includes(act);
                         return (
                           <button
                             type="button"
+                            role="checkbox"
+                            aria-checked={isSelected}
                             key={act}
                             onClick={() => toggleActivity(act)}
                             className={`px-3.5 py-2.5 rounded-lg text-xs font-medium text-left border transition-colors flex items-center justify-between ${
                               isSelected
                                 ? 'bg-[#281912] border-[#D9A62E] text-[#F9F5F0] font-bold'
+                                : childAttempted && childFieldErrors.activitiesInterest
+                                ? 'bg-[#120B08] border-red-500/70 text-[#F9F5F0] hover:border-red-400'
                                 : 'bg-[#120B08] border-[#D9A62E]/25 text-[#D6C7B8] hover:border-[#D9A62E]/60'
                             }`}
                           >
@@ -1017,11 +1181,22 @@ export const JoinPage: React.FC = () => {
                         );
                       })}
                     </div>
+                    {childAttempted && childFieldErrors.activitiesInterest && (
+                      <p className="text-xs text-red-400 font-semibold">
+                        Please select at least one activity / talent program.
+                      </p>
+                    )}
                   </div>
 
                   {/* 4. Consent / Safeguarding Agreement */}
                   <div className="space-y-3 pt-4 border-t border-[#D9A62E]/25">
-                    <div className="p-4 rounded-xl bg-[#281912] border border-[#D9A62E]/30 text-xs text-[#D6C7B8] space-y-2">
+                    <div
+                      className={`p-4 rounded-xl bg-[#281912] border text-xs text-[#D6C7B8] space-y-2 transition-colors ${
+                        childAttempted && childFieldErrors.parentConsent
+                          ? 'border-red-500 ring-1 ring-red-500/40 bg-red-950/20'
+                          : 'border-[#D9A62E]/30'
+                      }`}
+                    >
                       <div className="flex items-center gap-2 font-bold text-[#F2C14E]">
                         <ShieldCheck className="w-4 h-4" />
                         <span>
@@ -1039,6 +1214,7 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="checkbox"
                           required
+                          aria-invalid={childAttempted && childFieldErrors.parentConsent}
                           checked={childForm.parentConsent}
                           onChange={(e) =>
                             setChildForm({ ...childForm, parentConsent: e.target.checked })
@@ -1051,14 +1227,34 @@ export const JoinPage: React.FC = () => {
                             : 'I have read, agree, and grant caregiver/guardian consent for enrollment *'}
                         </span>
                       </label>
+                      {childAttempted && childFieldErrors.parentConsent && (
+                        <p className="text-[11px] text-red-400 font-semibold pt-1">
+                          You must check the consent declaration box before submitting.
+                        </p>
+                      )}
                     </div>
                   </div>
+
+                  {childAttempted && !isChildFormValid && (
+                    <div
+                      role="alert"
+                      className="p-3.5 rounded-xl bg-red-950/70 border border-red-500/60 text-xs text-red-100 flex items-center gap-2.5"
+                    >
+                      <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      <span className="font-semibold">{REQUIRED_FIELDS_ERROR}</span>
+                    </div>
+                  )}
 
                   <div className="pt-2">
                     <button
                       type="submit"
                       disabled={isSubmittingChild}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] disabled:opacity-60 disabled:cursor-not-allowed text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
+                      aria-disabled={!isChildFormValid || isSubmittingChild}
+                      className={`w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md ${
+                        !isChildFormValid || isSubmittingChild
+                          ? 'opacity-65 cursor-not-allowed'
+                          : 'hover:from-[#F2C14E] hover:to-[#D9A62E]'
+                      }`}
                     >
                       {isSubmittingChild
                         ? 'Submitting Application...'
@@ -1069,7 +1265,7 @@ export const JoinPage: React.FC = () => {
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
                       <Lock className="w-3 h-3 text-[#D9A62E]" />
                       <span>
-                        Submissions are stored securely and reviewed only by authorized administrators
+                        All fields marked * are strictly required (only photo upload is optional).
                       </span>
                     </div>
                   </div>
@@ -1207,7 +1403,7 @@ export const JoinPage: React.FC = () => {
                   </div>
                 )}
 
-                <form onSubmit={handleAdultSubmit} className="space-y-6">
+                <form onSubmit={handleAdultSubmit} noValidate className="space-y-6">
                   <div className="space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2C14E] border-b border-[#D9A62E]/25 pb-2">
                       1. Applicant Details
@@ -1220,13 +1416,17 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="text"
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.applicantName}
                           value={adultForm.applicantName}
                           onChange={(e) =>
                             setAdultForm({ ...adultForm, applicantName: e.target.value })
                           }
                           placeholder="e.g. Jean Damascene Hakizimana"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('applicantName')}
                         />
+                        {adultAttempted && adultFieldErrors.applicantName && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -1234,9 +1434,10 @@ export const JoinPage: React.FC = () => {
                         </label>
                         <select
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.gender}
                           value={adultForm.gender}
                           onChange={(e) => setAdultForm({ ...adultForm, gender: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('gender')}
                         >
                           <option value="Female">Female</option>
                           <option value="Male">Male</option>
@@ -1251,12 +1452,18 @@ export const JoinPage: React.FC = () => {
                           required
                           min={18}
                           max={99}
+                          aria-invalid={adultAttempted && adultFieldErrors.age}
                           value={adultForm.age}
                           onChange={(e) =>
                             setAdultForm({ ...adultForm, age: parseInt(e.target.value) || 0 })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('age', 'font-mono tabular-nums')}
                         />
+                        {adultAttempted && adultFieldErrors.age && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Age must be 18–99
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1266,9 +1473,11 @@ export const JoinPage: React.FC = () => {
                           Province of Residence *
                         </label>
                         <select
+                          required
+                          aria-invalid={adultAttempted && adultFieldErrors.province}
                           value={adultForm.province}
                           onChange={(e) => setAdultForm({ ...adultForm, province: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('province')}
                         >
                           <option value="Western Province">Western Province</option>
                           <option value="Kigali City">Kigali City</option>
@@ -1285,11 +1494,15 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="text"
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.district}
                           value={adultForm.district}
                           onChange={(e) => setAdultForm({ ...adultForm, district: e.target.value })}
                           placeholder="e.g. Rusizi, Gasabo, Rubavu..."
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('district')}
                         />
+                        {adultAttempted && adultFieldErrors.district && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -1298,11 +1511,15 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="text"
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.address}
                           value={adultForm.address}
                           onChange={(e) => setAdultForm({ ...adultForm, address: e.target.value })}
                           placeholder="e.g. Kamembe Sector, Cyangugu"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('address')}
                         />
+                        {adultAttempted && adultFieldErrors.address && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                     </div>
 
@@ -1313,19 +1530,23 @@ export const JoinPage: React.FC = () => {
                       <input
                         type="text"
                         required
+                        aria-invalid={adultAttempted && adultFieldErrors.idNumber}
                         value={adultForm.idNumber}
                         onChange={(e) => setAdultForm({ ...adultForm, idNumber: e.target.value })}
-                        placeholder="16-digit Rwandan NID"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        placeholder="16-digit Rwandan NID or Passport number"
+                        className={getAdultInputClass('idNumber', 'font-mono tabular-nums')}
                       />
+                      {adultAttempted && adultFieldErrors.idNumber && (
+                        <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                      )}
                     </div>
 
-                    {/* Photo Upload Field */}
+                    {/* Photo Upload Field (ONLY optional field) */}
                     <ApplicantPhotoUpload
                       value={adultForm.photo}
                       onChange={(photo) => setAdultForm((prev) => ({ ...prev, photo }))}
                       label="Upload Photo of Child / Applicant"
-                      helperText="Accepts JPG, PNG, or WebP. Previewed immediately and compressed automatically for fast upload."
+                      helperText={PHOTO_OPTIONAL_HELPER}
                     />
                   </div>
 
@@ -1341,11 +1562,17 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="email"
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.email}
                           value={adultForm.email}
                           onChange={(e) => setAdultForm({ ...adultForm, email: e.target.value })}
                           placeholder="your.email@example.rw"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('email')}
                         />
+                        {adultAttempted && adultFieldErrors.email && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">
+                            Valid email address required
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#D6C7B8] mb-1">
@@ -1354,11 +1581,15 @@ export const JoinPage: React.FC = () => {
                         <input
                           type="tel"
                           required
+                          aria-invalid={adultAttempted && adultFieldErrors.phone}
                           value={adultForm.phone}
                           onChange={(e) => setAdultForm({ ...adultForm, phone: e.target.value })}
                           placeholder="+250 788 000 000"
-                          className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                          className={getAdultInputClass('phone')}
                         />
+                        {adultAttempted && adultFieldErrors.phone && (
+                          <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                        )}
                       </div>
                     </div>
 
@@ -1367,6 +1598,8 @@ export const JoinPage: React.FC = () => {
                         Membership Category *
                       </label>
                       <select
+                        required
+                        aria-invalid={adultAttempted && adultFieldErrors.membershipCategory}
                         value={adultForm.membershipCategory}
                         onChange={(e) =>
                           setAdultForm({
@@ -1378,7 +1611,7 @@ export const JoinPage: React.FC = () => {
                               | 'National Advocate',
                           })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        className={getAdultInputClass('membershipCategory')}
                       >
                         <option value="Volunteer Mentor">
                           Volunteer Mentor (Homework &amp; Life Skills)
@@ -1402,19 +1635,38 @@ export const JoinPage: React.FC = () => {
                       <textarea
                         required
                         rows={4}
+                        aria-invalid={adultAttempted && adultFieldErrors.motivation}
                         value={adultForm.motivation}
                         onChange={(e) => setAdultForm({ ...adultForm, motivation: e.target.value })}
                         placeholder="Describe your background and why you wish to support the children of Rusizi..."
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9A62E]/30 bg-[#120B08] text-sm text-[#F9F5F0] placeholder:text-[#A89585] focus:outline-none focus:ring-2 focus:ring-[#D9A62E]"
+                        className={getAdultInputClass('motivation')}
                       />
+                      {adultAttempted && adultFieldErrors.motivation && (
+                        <p className="mt-1 text-[11px] text-red-400 font-medium">Required field</p>
+                      )}
                     </div>
                   </div>
+
+                  {adultAttempted && !isAdultFormValid && (
+                    <div
+                      role="alert"
+                      className="p-3.5 rounded-xl bg-red-950/70 border border-red-500/60 text-xs text-red-100 flex items-center gap-2.5"
+                    >
+                      <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      <span className="font-semibold">{REQUIRED_FIELDS_ERROR}</span>
+                    </div>
+                  )}
 
                   <div className="pt-2">
                     <button
                       type="submit"
                       disabled={isSubmittingAdult}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] hover:from-[#F2C14E] hover:to-[#D9A62E] disabled:opacity-60 disabled:cursor-not-allowed text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md"
+                      aria-disabled={!isAdultFormValid || isSubmittingAdult}
+                      className={`w-full py-3.5 bg-gradient-to-r from-[#D9A62E] to-[#F2C14E] text-[#120B08] font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md ${
+                        !isAdultFormValid || isSubmittingAdult
+                          ? 'opacity-65 cursor-not-allowed'
+                          : 'hover:from-[#F2C14E] hover:to-[#D9A62E]'
+                      }`}
                     >
                       {isSubmittingAdult
                         ? 'Submitting Application...'
@@ -1423,7 +1675,7 @@ export const JoinPage: React.FC = () => {
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A89585] mt-2">
                       <Lock className="w-3 h-3 text-[#D9A62E]" />
                       <span>
-                        Applications undergo administrative background review per our safeguarding policy
+                        All fields marked * are strictly required (only photo upload is optional).
                       </span>
                     </div>
                   </div>
